@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>David contra Goliat</title>
+</head>
+<body>
+<div id="juego"></div>
+
+<div id="hud" hidden>
+  <button id="salir" class="btn chico">← Volver</button>
+  <div class="barras">
+    <div class="barra"><span>David</span><i><b id="vidaDavid"></b></i></div>
+    <div class="barra"><span>Goliat</span><i><b id="vidaGoliat"></b></i></div>
+    <div class="barra"><span>Fe</span><i><b id="fe"></b></i></div>
+  </div>
+  <div id="aviso"></div>
+  <div id="joystick"><div id="perilla"></div></div>
+  <div class="acciones">
+    <button id="orar" class="btn">Orar</button>
+    <button id="lanzar" class="btn">Lanzar <small id="piedras">0</small></button>
+  </div>
+</div>
+
+<section id="menu" class="pantalla">
+  <h1>David contra Goliat</h1>
+  <p>Nivel 1 · <span class="junto">1 Samuel 17</span></p>
+  <button class="btn" data-ir="historia">Jugar</button>
+</section>
+
+<section id="historia" class="pantalla" hidden>
+  <h2>Antes de la batalla</h2>
+  <p>Recoge las piedras lisas del arroyo y lánzalas con tu honda.</p>
+  <p>Cuando Goliat levanta el escudo, la piedra rebota.</p>
+  <p>Mantén <b>Orar</b> sin moverte para llenar la fe. Con la fe llena, tu piedra atraviesa el escudo y golpea más fuerte.</p>
+  <div class="par">
+    <button class="btn" data-ir="menu">← Volver</button>
+    <button class="btn" id="empezar">Empezar</button>
+  </div>
+</section>
+
+<section id="final" class="pantalla" hidden>
+  <h2 id="titulo"></h2>
+  <p id="texto"></p>
+  <div class="par">
+    <button class="btn" data-ir="menu">← Volver</button>
+    <button class="btn" id="repetir">Repetir</button>
+  </div>
+</section>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

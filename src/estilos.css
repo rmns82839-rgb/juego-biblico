@@ -1,0 +1,27 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#1b1408;color:#fff7e6}
+#juego{position:fixed;inset:0}
+[hidden]{display:none!important}
+.pantalla{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:rgba(27,20,8,.88)}
+.pantalla p{max-width:340px;line-height:1.5;text-wrap:balance}
+h1,h2{color:#f2c14e;text-wrap:balance}
+.junto{white-space:nowrap}
+.btn{min-width:150px;height:52px;border:1px solid #f2c14e;border-radius:14px;background:rgba(60,42,12,.85);color:#fff7e6;font:600 17px system-ui;touch-action:none}
+.btn:active,.btn.activo{background:#f2c14e;color:#1b1408}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:340px}
+.par .btn{min-width:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud .btn,#joystick{pointer-events:auto}
+#salir{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px}
+.chico{min-width:100px;height:40px;font-size:15px}
+.barras{position:absolute;top:calc(62px + env(safe-area-inset-top));left:12px;right:12px;display:grid;gap:6px}
+.barra{display:grid;grid-template-columns:60px 1fr;align-items:center;gap:8px;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000}
+.barra i{height:10px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden}
+.barra b{display:block;height:100%;width:100%;background:#5fbf5f}
+#vidaGoliat{background:#d9503f}
+#fe{background:#f2c14e;width:0}
+#aviso{position:absolute;top:calc(130px + env(safe-area-inset-top));left:16px;right:16px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;text-wrap:balance}
+#joystick{position:absolute;left:20px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:rgba(0,0,0,.3);border:1px solid #f2c14e;touch-action:none}
+#perilla{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#f2c14e;pointer-events:none}
+.acciones{position:absolute;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.acciones .btn{min-width:130px}
