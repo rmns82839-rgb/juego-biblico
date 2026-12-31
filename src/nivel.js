@@ -1,12 +1,20 @@
 import * as THREE from 'three';
-import { crearPersonaje, crearGoliat } from './escena.js';
+import { crearPersonaje } from './personajes.js';
 
 const LIMITE = 14;
 const $ = (id) => document.getElementById(id);
 
 export function crearNivel({ scene, camara }, controles, alTerminar) {
-  const david = crearPersonaje({ tunica: 0x3f6fb5 });
-  const goliat = crearGoliat();
+  const david = crearPersonaje({
+    url: '/modelos/david.glb',
+    altura: 2.1,
+    ocultar: ['Knife', 'Knife_Offhand', '1H_Crossbow', '2H_Crossbow', 'Throwable', 'Rogue_Cape'],
+  });
+  const goliat = crearPersonaje({
+    url: '/modelos/goliat.glb',
+    altura: 4.6,
+    ocultar: ['1H_Sword_Offhand', '2H_Sword', 'Badge_Shield', 'Rectangle_Shield', 'Spike_Shield'],
+  });
   scene.add(david.g, goliat.g);
 
   const geoPiedra = new THREE.SphereGeometry(0.22, 10, 8);
@@ -43,6 +51,7 @@ export function crearNivel({ scene, camara }, controles, alTerminar) {
     const fuerte = s.fe >= 100;
     if (fuerte) s.fe = 0;
     s.piedras--;
+    david.accion('Throw', 0.5);
     s.recarga = 0.6;
     const m = new THREE.Mesh(geoPiedra, fuerte ? new THREE.MeshBasicMaterial({ color: 0xffd45a }) : matPiedra);
     m.position.copy(david.g.position).setY(1.6);
@@ -76,19 +85,19 @@ export function crearNivel({ scene, camara }, controles, alTerminar) {
       david.g.rotation.y = Math.atan2(g.x - d.x, g.z - d.z);
     }
     if (orando) s.fe = Math.min(100, s.fe + 34 * dt);
-    david.brazos.forEach((b) => { b.rotation.x = orando ? -1.3 : 0; });
-    david.piernas.forEach((p, i) => { p.rotation.x = fuerza > 0.1 ? Math.sin(s.tiempo * 12 + i * Math.PI) * 0.6 : 0; });
+    david.estado(orando ? 'Spellcasting' : fuerza > 0.1 ? 'Running_A' : 'Idle');
 
     // Goliat persigue y alterna 3 s descubierto y 1.5 s con escudo arriba.
     const cubierto = s.tiempo % 4.5 > 3;
-    goliat.escudo.position.set(cubierto ? 0 : 0.62, cubierto ? 1.55 : 0.8, cubierto ? 0.5 : 0.3);
     const haciaDavid = new THREE.Vector3(d.x - g.x, 0, d.z - g.z);
     const distancia = haciaDavid.length();
     goliat.g.rotation.y = Math.atan2(haciaDavid.x, haciaDavid.z);
     if (distancia > 2) {
       g.addScaledVector(haciaDavid.normalize(), (1.6 + (100 - s.goliat) * 0.015) * dt);
-      goliat.piernas.forEach((p, i) => { p.rotation.x = Math.sin(s.tiempo * 5 + i * Math.PI) * 0.45; });
-    } else if (s.golpe <= 0) {
+    }
+    goliat.estado(cubierto ? 'Blocking' : distancia > 2 ? 'Walking_A' : 'Idle');
+    if (distancia <= 2 && s.golpe <= 0) {
+      goliat.accion('1H_Melee_Attack_Chop', 0.9);
       s.golpe = 1.2;
       s.david -= 25;
       avisar('¡Goliat te golpeó!', 1);
@@ -136,13 +145,16 @@ export function crearNivel({ scene, camara }, controles, alTerminar) {
     if (s.goliat <= 0 || s.david <= 0) {
       s.fin = true;
       const gano = s.goliat <= 0;
-      if (gano) { goliat.g.rotation.x = -Math.PI / 2; goliat.g.position.y = 0.5; }
+      david.terminar(gano ? 'Cheer' : 'Death_A');
+      goliat.terminar(gano ? 'Death_A' : 'Cheer');
       alTerminar(gano);
     }
   }
 
   return {
     actualizar,
-    reiniciar: () => { goliat.g.rotation.x = 0; reiniciar(); },
+    listo: Promise.all([david.listo, goliat.listo]),
+    animar: (dt) => { david.animar(dt); goliat.animar(dt); },
+    reiniciar: () => { david.reiniciar(); goliat.reiniciar(); reiniciar(); },
   };
 }

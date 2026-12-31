@@ -17,7 +17,7 @@ const nivel = crearNivel(escena, controles, (gano) => {
       ? '«Tú vienes á mí con espada y lanza y escudo; mas yo vengo á ti en el nombre de Jehová de los ejércitos». 1\u00a0Samuel\u00a017:45 (RV\u00a01909)'
       : 'Muévete, espera a que baje el escudo y usa la fe.';
     mostrar('final');
-  }, 900);
+  }, 1800);
 });
 
 function mostrar(id) {
@@ -45,10 +45,19 @@ $('salir').addEventListener('click', () => volver('menu'));
 
 volver('menu');
 
+const jugar = document.querySelector('#menu .btn');
+jugar.disabled = true;
+jugar.textContent = 'Cargando…';
+nivel.listo.then(
+  () => { jugar.disabled = false; jugar.textContent = 'Jugar'; },
+  () => { jugar.textContent = 'Recarga la página'; },
+);
+
 let antes = performance.now();
 escena.renderer.setAnimationLoop((ahora) => {
   const dt = Math.min(0.05, (ahora - antes) / 1000);
   antes = ahora;
   if (jugando) nivel.actualizar(dt);
+  nivel.animar(dt);
   escena.renderer.render(escena.scene, escena.camara);
 });
