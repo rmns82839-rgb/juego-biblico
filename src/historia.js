@@ -36,7 +36,7 @@ const ELENCO = {
 };
 const NOMBRES = { David: 'david', 'Isaí': 'isai', Samuel: 'samuel', Eliab: 'eliab', Soldado: 'soldado', 'Saúl': 'saul', Goliat: 'goliat' };
 
-export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, { alBatalla, alTerminarCapitulo }) {
+export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, { alBatalla, alGuerra, alTerminarCapitulo }) {
   const actores = {};
   for (const [nombre, datos] of Object.entries(ELENCO)) {
     actores[nombre] = crearPersonaje(datos);
@@ -514,6 +514,8 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       entrar(i + 1);
     } else if (paso.tipo === 'batalla') {
       alBatalla();
+    } else if (paso.tipo === 'guerra') {
+      alGuerra(paso.nivel);
     }
   }
 

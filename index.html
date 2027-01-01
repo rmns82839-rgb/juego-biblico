@@ -16,7 +16,7 @@
   <button id="salir" class="btn chico">← Volver</button>
   <button class="btn chico sonido">Sonido: sí</button>
   <div class="barras" id="barras">
-    <div class="barra"><span>David</span><i><b id="vidaDavid"></b></i></div>
+    <div class="barra"><span id="nombreDavid">David</span><i><b id="vidaDavid"></b></i></div>
     <div class="barra"><span id="enemigo">Goliat</span><i><b id="vidaGoliat"></b></i></div>
     <div class="barra"><span>Fe</span><i><b id="fe"></b></i></div>
   </div>
@@ -31,6 +31,26 @@
     <button id="lanzar" class="btn">Honda <small id="piedras">0</small></button>
   </div>
   <div id="hallazgo" hidden></div>
+  <div id="guerra" hidden>
+    <p id="parte"></p>
+    <div class="marcador"><span>Provisiones: <b id="provisiones">0</b></span><span id="cuenta"></span></div>
+    <div class="tres" id="valientes">
+      <button class="btn" data-valiente="eleazar">Eleazar</button>
+      <button class="btn" data-valiente="sama">Sama</button>
+      <button class="btn" data-valiente="benaia">Benaía</button>
+    </div>
+    <div class="tres">
+      <button class="btn" data-carril="0">Izquierda</button>
+      <button class="btn" data-carril="1">Centro</button>
+      <button class="btn" data-carril="2">Derecha</button>
+    </div>
+    <div class="tres tropas">
+      <button class="btn" data-tropa="espada">Espadas<small>vence hondas</small></button>
+      <button class="btn" data-tropa="lanza">Lanzas<small>vence espadas</small></button>
+      <button class="btn" data-tropa="honda">Hondas<small>vence lanzas</small></button>
+    </div>
+    <button class="btn" id="clamar">Clamar a Jehová</button>
+  </div>
   <div id="arpa" hidden>
     <div class="calma"><span>Calma del rey</span><i><b id="calma"></b></i></div>
     <p id="compas"></p>

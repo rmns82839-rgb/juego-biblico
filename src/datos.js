@@ -33,6 +33,8 @@ export const VERSICULOS = [
   ['1 Samuel 17:45', 'Tú vienes á mí con espada y lanza y escudo; mas yo vengo á ti en el nombre de Jehová.'],
   ['1 Samuel 17:40', 'Tomó su cayado en su mano, y escogióse cinco piedras lisas del arroyo.'],
   ['1 Samuel 17:47', 'Jehová no salva con espada y lanza; porque de Jehová es la guerra.'],
+  ['1 Samuel 18:7', 'Saúl hirió sus miles, y David sus diez miles.'],
+  ['2 Samuel 5:10', 'Y David iba creciendo y aumentándose, y Jehová Dios de los ejércitos era con él.'],
 ];
 export const tieneVersiculo = (n) => leer('versiculos', []).includes(n);
 export const guardarVersiculo = (n) => { if (!tieneVersiculo(n)) guardar('versiculos', [...leer('versiculos', []), n]); };

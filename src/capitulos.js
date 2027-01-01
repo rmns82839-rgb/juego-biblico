@@ -168,4 +168,30 @@ export const CAPITULOS = [
       { tipo: 'batalla' },
     ],
   },
+  {
+    titulo: 'Los miles de David',
+    tema: 'valle',
+    desafio: 'Dirige tu ejército contra los filisteos',
+    cita: '1 Samuel 18:5-7',
+    actores: { david: [0, 3], saul: [0, -2], soldado: [-3.5, -1] },
+    pasos: [
+      d('Narrador', 'Saúl puso a David sobre los hombres de guerra, y en todo lo que emprendía le iba bien.'),
+      d('Saúl', 'Los filisteos vuelven a levantarse. Sal al frente de mis soldados.'),
+      d('David', 'Lanzas contra espadas, espadas contra hondas y hondas contra lanzas. ¡Vamos!', { boton: '¡A la guerra!' }),
+      { tipo: 'guerra', nivel: 0 },
+    ],
+  },
+  {
+    titulo: 'David y sus valientes',
+    tema: 'campamento',
+    desafio: 'Vence al gran ejército filisteo',
+    cita: '2 Samuel 23:8-23',
+    actores: { david: [0, 3], soldado: [-2.5, -1] },
+    pasos: [
+      d('Narrador', 'Con los años, Dios le dio a David hombres valientes que pelearon a su lado.'),
+      d('Soldado', 'Eleazar, Sama y Benaía están listos. Cada uno puede entrar una vez a la batalla.'),
+      d('David', 'Jehová es quien nos da la victoria. ¡Adelante, valientes!', { boton: '¡A la guerra!' }),
+      { tipo: 'guerra', nivel: 1 },
+    ],
+  },
 ];

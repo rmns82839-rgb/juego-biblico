@@ -3,6 +3,7 @@ import { crearEscena } from './escena.js';
 import { crearControles } from './controles.js';
 import { crearNivel } from './nivel.js';
 import { crearHistoria } from './historia.js';
+import { crearGuerra } from './guerra.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearEfectos } from './efectos.js';
@@ -12,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const escena = crearEscena($('juego'));
 const controles = crearControles();
 const efectos = crearEfectos(escena);
-let modo = 'menu'; // menu | historia | batalla
+let modo = 'menu'; // menu | historia | batalla | guerra
 let capitulo = 0;
 let espera;
 
@@ -27,6 +28,8 @@ if (leer('version', 1) < 2) {
   }
   guardar('version', 2);
 }
+// Los desafíos grandes son las paradas sin pergamino.
+const pasoFinal = (n) => CAPITULOS[n].pasos.at(-1);
 const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // Pantalla de resultado: sirve para cada parada del camino.
@@ -41,15 +44,16 @@ function terminar(gano, estrellas, texto, extra = 0) {
     const saldo = monedas() + premio; // antes de guardar las estrellas
     guardar('estrellas', todas);
     guardar('monedas', saldo);
-    if (capitulo === CAPITULOS.length - 1) guardarVersiculo(capitulo);
+    if (!CAPITULOS[capitulo].pergamino) guardarVersiculo(capitulo);
     guardar('avance', Math.max(capitulo + 1, leerAvance()));
   }
-  const jefe = capitulo === CAPITULOS.length - 1;
-  $('titulo').textContent = gano ? (jefe ? '¡Victoria!' : '¡Desafío superado!') : 'Goliat venció esta vez';
+  const ultimo = capitulo === CAPITULOS.length - 1;
+  const guerra = pasoFinal(capitulo).tipo === 'guerra';
+  $('titulo').textContent = gano ? (CAPITULOS[capitulo].pergamino ? '¡Desafío superado!' : '¡Victoria!') : guerra ? 'Los filisteos vencieron' : 'Goliat venció esta vez';
   $('estrellas').textContent = gano ? dibujoEstrellas(estrellas) : '';
   $('texto').textContent = texto;
   $('premio').textContent = gano ? `+${premio}\u00a0monedas` : '';
-  $('seguir').hidden = !gano || jefe;
+  $('seguir').hidden = !gano || ultimo;
   mostrar('final');
 }
 
@@ -63,8 +67,21 @@ const nivel = crearNivel(escena, controles, efectos, (gano, vida) => {
   }, 1800);
 });
 
+const guerra = crearGuerra(escena, efectos, (gano, vida, vencidos) => {
+  modo = 'fin';
+  espera = setTimeout(() => {
+    audio.musica('campo');
+    terminar(gano, vida > 70 ? 3 : vida > 35 ? 2 : 1, !gano
+      ? 'Combina las tropas: lanzas contra espadas, espadas contra hondas y hondas contra lanzas.'
+      : capitulo === CAPITULOS.length - 1
+        ? `Venciste ${vencidos.toLocaleString('es-CO')}. «Y David iba creciendo y aumentándose, y Jehová Dios de los ejércitos era con él». 2\u00a0Samuel\u00a05:10`
+        : `Venciste ${vencidos.toLocaleString('es-CO')}. «Saúl hirió sus miles, y David sus diez miles». 1\u00a0Samuel\u00a018:7`);
+  }, 2200);
+});
+
 const historia = crearHistoria(escena, controles, efectos, {
   alBatalla: () => empezarBatalla(),
+  alGuerra: (n) => empezarGuerra(n),
   alTerminarCapitulo(errores, extra) {
     historia.ocultar();
     audio.victoria();
@@ -82,6 +99,7 @@ function detener() {
   controles.reiniciar();
   historia.ocultar();
   nivel.mostrar(false);
+  guerra.ocultar();
 }
 
 // El sendero se dibuja de abajo (inicio) hacia arriba (Goliat).
@@ -90,7 +108,7 @@ function pintarMapa() {
   const estrellas = leer('estrellas', []);
   const paradas = CAPITULOS.map((c, i) => {
     const b = document.createElement('button');
-    const jefe = i === CAPITULOS.length - 1;
+    const jefe = !c.pergamino;
     b.className = `parada ${c.tema} ${i % 2 ? 'der' : 'izq'}${jefe ? ' jefe' : ''}${i === avance ? ' actual' : ''}`;
     b.disabled = i > avance;
     b.dataset.cap = i;
@@ -134,7 +152,7 @@ function pintarVersiculos() {
     const li = document.createElement('li');
     const si = tieneVersiculo(i);
     li.className = si ? '' : 'falta';
-    li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${i === VERSICULOS.length - 1 ? 'Vence a Goliat' : 'Busca el pergamino'}</span>`;
+    li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${CAPITULOS[i].pergamino ? 'Busca el pergamino' : 'Gana la batalla'}</span>`;
     return li;
   }));
 }
@@ -174,6 +192,17 @@ function empezarBatalla() {
   audio.musica('batalla');
 }
 
+function empezarGuerra(n) {
+  detener();
+  modo = 'guerra';
+  mostrar(null);
+  escena.ponerTema(CAPITULOS[capitulo].tema);
+  $('barras').hidden = false;
+  $('dialogo').hidden = $('objetivo').hidden = $('orar').hidden = $('lanzar').hidden = $('joystick').hidden = true;
+  guerra.empezar(n);
+  audio.musica('batalla');
+}
+
 function botonSonido() {
   document.querySelectorAll('.sonido').forEach((b) => { b.textContent = audio.silencio ? 'Sonido: no' : 'Sonido: sí'; });
 }
@@ -198,7 +227,12 @@ $('atras').addEventListener('click', () => { if (!historia.atras()) empezarCapit
 $('salir').addEventListener('click', () => irMenu('mapa'));
 $('finalVolver').addEventListener('click', () => irMenu('mapa'));
 $('seguir').addEventListener('click', () => empezarCapitulo(capitulo + 1));
-$('repetir').addEventListener('click', () => (capitulo === CAPITULOS.length - 1 ? empezarBatalla() : empezarCapitulo(capitulo)));
+$('repetir').addEventListener('click', () => {
+  const paso = pasoFinal(capitulo);
+  if (paso.tipo === 'batalla') empezarBatalla();
+  else if (paso.tipo === 'guerra') empezarGuerra(paso.nivel);
+  else empezarCapitulo(capitulo);
+});
 document.querySelectorAll('.sonido').forEach((b) => b.addEventListener('click', () => { audio.alternar(); botonSonido(); }));
 
 irMenu();
@@ -206,7 +240,7 @@ botonSonido();
 
 $('jugar').disabled = true;
 $('jugar').textContent = 'Cargando…';
-Promise.all([nivel.listo, historia.listo]).then(
+Promise.all([nivel.listo, historia.listo, guerra.listo]).then(
   () => { $('jugar').disabled = false; $('jugar').textContent = 'Jugar'; },
   () => { $('jugar').textContent = 'Recarga la página'; },
 );
@@ -220,8 +254,10 @@ escena.renderer.setAnimationLoop((ahora) => {
   antes = ahora;
   if (modo === 'batalla') nivel.actualizar(dt);
   if (modo === 'historia') historia.actualizar(dt);
+  if (modo === 'guerra') guerra.actualizar(dt);
   nivel.animar(dt);
   historia.animar(dt);
+  guerra.animar(dt);
   efectos.actualizar(dt);
   efectos.dibujar(dt);
 });
