@@ -39,7 +39,7 @@ h1,h2{color:#f2c14e;text-wrap:balance}
 .estrellas{font-size:40px;color:#f2c14e;letter-spacing:6px}
 .mapa{justify-content:flex-start;padding:0;gap:0;overflow:hidden;background:linear-gradient(#5b3a1c,#3d5a2a)}
 .mapa header{display:grid;justify-items:center;gap:6px;width:100%;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:#1b1408;border-bottom:1px solid #f2c14e}
-.mapa header .btn{justify-self:start}
+.mapa header>.btn{justify-self:start}
 #sendero{position:relative;flex:1;width:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:16px 16px 32px}
 .parada{flex:none;position:relative;display:grid;justify-items:center;gap:4px;width:170px;min-height:132px;margin-bottom:26px;padding:8px;border:0;background:none;color:#fff7e6;font:600 15px system-ui;text-wrap:balance}
 .parada.izq{transform:translateX(-68px)}
@@ -68,3 +68,13 @@ h1,h2{color:#f2c14e;text-wrap:balance}
 .carril i{position:absolute;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#f2c14e;box-shadow:0 0 12px #f2c14e}
 .cuerda{height:58px;border:1px solid #f2c14e;border-radius:14px;background:rgba(60,42,12,.95);color:#fff7e6;font-size:24px;touch-action:none}
 .cuerda:active{background:#f2c14e;color:#1b1408}
+#hallazgo{position:absolute;top:calc(124px + env(safe-area-inset-top));left:16px;right:16px;padding:10px 14px;border:1px solid #f2c14e;border-radius:12px;background:rgba(27,20,8,.92);color:#f2c14e;text-align:center;font-weight:700;text-wrap:balance}
+#bolsa,#premio{font-weight:700;color:#f2c14e}
+#mejoras .btn{display:grid;gap:4px;align-content:center;min-height:128px;padding:10px 8px}
+#mejoras .btn:disabled{opacity:.5}
+#mejoras small{font-size:13px;font-weight:400}
+.hoja{justify-content:flex-start;padding-top:calc(20px + env(safe-area-inset-top));overflow:hidden}
+.hoja ol{flex:1;width:100%;max-width:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;list-style:none}
+.hoja li{flex:none;display:grid;gap:6px;padding:12px;border:1px solid #f2c14e;border-radius:14px;line-height:1.5;text-wrap:balance}
+.hoja li b{color:#f2c14e}
+.hoja li.falta{opacity:.5}

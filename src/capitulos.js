@@ -7,6 +7,7 @@ const q = (pregunta, opciones, correcta) => ({ tipo: 'pregunta', pregunta, opcio
 export const CAPITULOS = [
   {
     titulo: 'El menor de la casa',
+    pergamino: [4.2, 0.5],
     tema: 'aldea',
     desafio: 'Reúne las ovejas perdidas',
     cita: '1 Samuel 16:1-13',
@@ -26,6 +27,7 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El pastor, el león y el oso',
+    pergamino: [-4, 1.5],
     tema: 'pradera',
     desafio: 'Persigue al león y defiende el rebaño',
     cita: '1 Samuel 17:34-36',
@@ -44,6 +46,7 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El arpa ante el rey',
+    pergamino: [-3.5, 2.5],
     tema: 'palacio',
     desafio: 'Toca el arpa y calma al rey',
     cita: '1 Samuel 16:14-23',
@@ -60,6 +63,7 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El encargo de su padre',
+    pergamino: [3, -1.5],
     tema: 'camino',
     desafio: 'Cruza el camino sin que te golpeen las rocas',
     cita: '1 Samuel 17:12-20',
@@ -78,8 +82,9 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El desafío del gigante',
+    pergamino: [4.2, 3.5],
     tema: 'campamento',
-    desafio: 'Cruza el campamento entre las carretas',
+    desafio: 'Cruza el campamento sin que te detengan',
     cita: '1 Samuel 17:21-30',
     actores: { david: [0, 7], eliab: [-3, 0], abinadab: [-4.5, 1.5], soldado: [3, 1], goliat: [1, -9] },
     pasos: [
@@ -91,10 +96,14 @@ export const CAPITULOS = [
       d('Eliab', '¿Para qué has venido? ¿Con quién dejaste las ovejas? ¡Viniste solo a ver la batalla!'),
       d('David', '¿Qué he hecho yo ahora? ¿No es esto solo hablar?'),
       d('Soldado', 'El rey Saúl se ha enterado de tus palabras. Manda a llamarte.'),
+      d('Narrador', 'Llega a la tienda del rey sin que tus hermanos te detengan. Escóndete detrás de la carga.', { boton: 'Ir en silencio' }),
+      { tipo: 'sigilo' },
+      d('David', 'Pasé sin que me vieran. Ahora, delante del rey.'),
     ],
   },
   {
     titulo: 'Delante del rey Saúl',
+    pergamino: [3.6, 1.8],
     tema: 'palacio',
     desafio: 'Responde las preguntas del rey',
     cita: '1 Samuel 17:31-37',
@@ -114,6 +123,7 @@ export const CAPITULOS = [
   },
   {
     titulo: 'La armadura del rey',
+    pergamino: [-3.5, 3],
     tema: 'palacio',
     desafio: 'Demuestra tu puntería',
     cita: '1 Samuel 17:38-39',
@@ -133,6 +143,7 @@ export const CAPITULOS = [
   },
   {
     titulo: 'Cinco piedras lisas',
+    pergamino: [4, 3],
     tema: 'arroyo',
     desafio: 'Escoge las mejores piedras',
     cita: '1 Samuel 17:40',

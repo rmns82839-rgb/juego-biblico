@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
 import { audio } from './audio.js';
+import { nivelDe } from './datos.js';
 
 function crearJabalina() {
   const g = new THREE.Group();
@@ -209,7 +210,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
   function apuntar(dt, c) {
     const d = david.g.position;
     const g = (s.fase === 1 ? escudero : goliat).g.position;
-    s.carga = Math.min(1, s.carga + dt * 0.9);
+    s.carga = Math.min(1, s.carga + dt * 0.9 * (1 + 0.25 * nivelDe('honda')));
     s.desvio = THREE.MathUtils.clamp(s.desvio + c.x * 4 * dt, -3, 3);
     const vaiven = Math.sin(s.tiempo * 3.2) * (1.8 * (1 - s.carga) + 0.2);
     mira.position.set(g.x + s.desvio + vaiven, s.fase === 1 ? 1.8 : 3, g.z);
@@ -235,6 +236,8 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     const rival = s.fase === 1 ? escudero : goliat;
     const g = rival.g.position;
     const c = controles.leer();
+    const rapido = 6 * (1 + 0.08 * nivelDe('sandalias'));
+    const dureza = 1 - 0.15 * nivelDe('tunica');
     const fuerza = Math.min(1, Math.hypot(c.x, c.y));
     const orando = c.orando && fuerza < 0.1;
 
@@ -247,13 +250,13 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
 
     if (fuerza > 0.1 && !orando && !apuntandoHonda) {
       const largo = Math.hypot(c.x, c.y);
-      d.x = THREE.MathUtils.clamp(d.x + (c.x / largo) * fuerza * 6 * dt, -LIMITE, LIMITE);
-      d.z = THREE.MathUtils.clamp(d.z + (c.y / largo) * fuerza * 6 * dt, -LIMITE, LIMITE);
+      d.x = THREE.MathUtils.clamp(d.x + (c.x / largo) * fuerza * rapido * dt, -LIMITE, LIMITE);
+      d.z = THREE.MathUtils.clamp(d.z + (c.y / largo) * fuerza * rapido * dt, -LIMITE, LIMITE);
       david.g.rotation.y = Math.atan2(c.x, c.y);
     } else {
       david.g.rotation.y = Math.atan2(g.x - d.x, g.z - d.z);
     }
-    if (orando) s.fe = Math.min(100, s.fe + 34 * dt);
+    if (orando) s.fe = Math.min(100, s.fe + 34 * (1 + 0.3 * nivelDe('oracion')) * dt);
     david.estado(orando ? 'Spellcasting' : apuntandoHonda ? 'Idle' : fuerza > 0.1 ? 'Running_A' : 'Idle');
 
     // Goliat persigue y alterna 3 s descubierto y 1.5 s con escudo arriba.
@@ -289,7 +292,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
       const j = jabalina.position;
       const acerto = Math.hypot(j.x - d.x, j.z - d.z) < 0.8 && j.y < 2.5;
       if (acerto) {
-        s.david -= 20;
+        s.david -= 20 * dureza;
         efectos.sacudir(0.4);
         audio.golpe();
         david.accion('Hit_A', 0.5);
@@ -308,7 +311,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     if (distancia <= 2 && s.golpe <= 0) {
       rival.accion('1H_Melee_Attack_Chop', 0.9);
       s.golpe = 1.2;
-      s.david -= s.fase === 1 ? 10 : 25;
+      s.david -= (s.fase === 1 ? 10 : 25) * dureza;
       audio.golpe();
       efectos.sacudir(0.35);
       avisar(s.fase === 1 ? '¡El escudero te golpeó!' : '¡Goliat te golpeó!', 1);

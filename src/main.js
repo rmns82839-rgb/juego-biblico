@@ -6,6 +6,7 @@ import { crearHistoria } from './historia.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearEfectos } from './efectos.js';
+import { leer, guardar, MEJORAS, PRECIOS, nivelDe, monedas, sumarMonedas, comprar, VERSICULOS, tieneVersiculo, guardarVersiculo } from './datos.js';
 
 const $ = (id) => document.getElementById(id);
 const escena = crearEscena($('juego'));
@@ -15,8 +16,6 @@ let modo = 'menu'; // menu | historia | batalla
 let capitulo = 0;
 let espera;
 
-const leer = (clave, defecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? defecto; } catch { return defecto; } };
-const guardar = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin almacenamiento */ } };
 const leerAvance = () => leer('avance', 0);
 if (leer('version', 1) < 2) {
   const avance = leerAvance();
@@ -31,18 +30,25 @@ if (leer('version', 1) < 2) {
 const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // Pantalla de resultado: sirve para cada parada del camino.
-function terminar(gano, estrellas, texto) {
+function terminar(gano, estrellas, texto, extra = 0) {
   modo = 'fin';
+  let premio = 0;
   if (gano) {
     const todas = leer('estrellas', []);
+    // Más monedas por estrellas nuevas; repetir también suma un poco.
+    premio = 5 + Math.max(0, estrellas - (todas[capitulo] ?? 0)) * 10 + extra;
     todas[capitulo] = Math.max(estrellas, todas[capitulo] ?? 0);
+    const saldo = monedas() + premio; // antes de guardar las estrellas
     guardar('estrellas', todas);
+    guardar('monedas', saldo);
+    if (capitulo === CAPITULOS.length - 1) guardarVersiculo(capitulo);
     guardar('avance', Math.max(capitulo + 1, leerAvance()));
   }
   const jefe = capitulo === CAPITULOS.length - 1;
   $('titulo').textContent = gano ? (jefe ? '¡Victoria!' : '¡Desafío superado!') : 'Goliat venció esta vez';
   $('estrellas').textContent = gano ? dibujoEstrellas(estrellas) : '';
   $('texto').textContent = texto;
+  $('premio').textContent = gano ? `+${premio}\u00a0monedas` : '';
   $('seguir').hidden = !gano || jefe;
   mostrar('final');
 }
@@ -59,15 +65,15 @@ const nivel = crearNivel(escena, controles, efectos, (gano, vida) => {
 
 const historia = crearHistoria(escena, controles, efectos, {
   alBatalla: () => empezarBatalla(),
-  alTerminarCapitulo(errores) {
+  alTerminarCapitulo(errores, extra) {
     historia.ocultar();
     audio.victoria();
-    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, CAPITULOS[capitulo].desafio);
+    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, CAPITULOS[capitulo].desafio, extra);
   },
 });
 
 function mostrar(id) {
-  ['menu', 'mapa', 'final', 'tarjeta'].forEach((p) => { $(p).hidden = p !== id; });
+  ['menu', 'mapa', 'tienda', 'versiculos', 'final', 'tarjeta'].forEach((p) => { $(p).hidden = p !== id; });
   $('hud').hidden = id !== null;
 }
 
@@ -106,6 +112,31 @@ function irMenu(pantalla = 'menu') {
   if (pantalla === 'mapa') pintarMapa();
   mostrar(pantalla);
   if (pantalla === 'mapa') $('sendero').querySelector('.parada:not([disabled])')?.scrollIntoView({ block: 'center' });
+}
+
+function pintarTienda() {
+  $('bolsa').textContent = `Tienes ${monedas()}\u00a0monedas`;
+  $('mejoras').replaceChildren(...MEJORAS.map((m) => {
+    const nivel = nivelDe(m.id);
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.disabled = nivel >= PRECIOS.length || monedas() < PRECIOS[nivel];
+    b.innerHTML = `<span>${m.nombre}</span><small>${m.efecto}</small><small>${'●'.repeat(nivel)}${'○'.repeat(PRECIOS.length - nivel)}</small><span>${nivel >= PRECIOS.length ? 'Completa' : `${PRECIOS[nivel]}\u00a0monedas`}</span>`;
+    b.addEventListener('click', () => { if (comprar(m.id)) { audio.victoria(); pintarTienda(); } });
+    return b;
+  }));
+}
+
+function pintarVersiculos() {
+  const hallados = VERSICULOS.filter((v, i) => tieneVersiculo(i)).length;
+  $('cuantos').textContent = `${hallados} de ${VERSICULOS.length} encontrados`;
+  $('listaVersiculos').replaceChildren(...VERSICULOS.map(([cita, texto], i) => {
+    const li = document.createElement('li');
+    const si = tieneVersiculo(i);
+    li.className = si ? '' : 'falta';
+    li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${i === VERSICULOS.length - 1 ? 'Vence a Goliat' : 'Busca el pergamino'}</span>`;
+    return li;
+  }));
 }
 
 // Tarjeta con el título de la parada antes de jugarla.
@@ -155,6 +186,10 @@ document.addEventListener('click', (e) => {
   if (b.dataset.cap) empezarCapitulo(Number(b.dataset.cap));
 });
 $('jugar').addEventListener('click', () => irMenu('mapa'));
+$('verTienda').addEventListener('click', () => { pintarTienda(); mostrar('tienda'); });
+$('verVersiculos').addEventListener('click', () => { pintarVersiculos(); mostrar('versiculos'); });
+$('volverTienda').addEventListener('click', () => irMenu('mapa'));
+$('volverVersiculos').addEventListener('click', () => irMenu('mapa'));
 $('volverMenu').addEventListener('click', () => irMenu());
 $('volverLista').addEventListener('click', () => irMenu('mapa'));
 $('comenzar').addEventListener('click', jugarCapitulo);

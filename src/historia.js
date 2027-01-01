@@ -4,6 +4,7 @@ import { oveja, fiera, caminar, corona, armaduraSaul, arpa, mesaComida, pieza } 
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearArpa } from './arpa.js';
+import { nivelDe, tieneVersiculo, guardarVersiculo, VERSICULOS } from './datos.js';
 
 const $ = (id) => document.getElementById(id);
 const DAVID = '/modelos/david.glb';
@@ -59,6 +60,16 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
   let meta;
   let t = 0;
   let errores = 0;
+  let extra = 0;
+  let numero = 0;
+  let aviso;
+  // Pergamino escondido con un versículo.
+  const pergamino = new THREE.Group();
+  pieza(pergamino, new THREE.CylinderGeometry(0.22, 0.22, 0.9, 12), 0xf3e2b3, 0, 0.8, 0).rotation.z = Math.PI / 2;
+  [-0.5, 0.5].forEach((x) => { pieza(pergamino, new THREE.CylinderGeometry(0.27, 0.27, 0.12, 12), 0x9a6a2f, x, 0.8, 0).rotation.z = Math.PI / 2; });
+  pieza(pergamino, new THREE.TorusGeometry(0.75, 0.05, 8, 28), 0xffe27a, 0, 0.12, 0).rotation.x = Math.PI / 2;
+  pergamino.visible = false;
+  scene.add(pergamino);
   const foco = new THREE.Vector3();
 
   const david = () => actores.david.g.position;
@@ -183,6 +194,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       if (Math.hypot(m.position.x - d.x, m.position.z - d.z) < 1) {
         m.visible = false;
         u.tomadas++;
+        extra += 2;
         efectos.estallido(m.position, 0xffe27a, 12, 3);
         audio.piedra();
       }
@@ -204,7 +216,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (controles.accion) {
       controles.accion = false;
       if (u.recarga <= 0) {
-        u.recarga = 0.7;
+        u.recarga = 0.7 * (1 - 0.15 * nivelDe('honda'));
         u.tiros.push(pieza(temporal, new THREE.SphereGeometry(0.22, 8, 8), 0x6f747a, d.x, 1.2, d.z - 0.5));
         actores.david.accion('Throw', 0.5);
         actores.david.g.rotation.y = Math.PI;
@@ -294,6 +306,94 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     }
   }
 
+  const CARGAS = [[-2, 7], [2.5, 2.5], [-2.5, -2.5], [1.8, -8]];
+  const VISTA = 5.5;
+  const APERTURA = 0.45;
+
+  function prepararSigilo() {
+    david().set(0, 0, 12);
+    foco.copy(david());
+    for (const [x, z] of CARGAS) {
+      pieza(temporal, new THREE.BoxGeometry(2.2, 1.4, 1.1), 0x8a6236, x, 0.7, z);
+      pieza(temporal, new THREE.BoxGeometry(1.2, 0.8, 0.9), 0xa97c46, x + 0.2, 1.8, z);
+    }
+    const guardias = [['eliab', 4.8, 0.7, 0], ['abinadab', -0.2, 0.55, 2], ['soldado', -5.5, 0.85, 4]].map(([nombre, z, ritmo, fase]) => {
+      const cono = new THREE.Group();
+      const abanico = new THREE.Mesh(
+        new THREE.CircleGeometry(VISTA, 24, -APERTURA, APERTURA * 2),
+        new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.32, depthWrite: false }),
+      );
+      abanico.rotation.x = -Math.PI / 2;
+      cono.add(abanico);
+      temporal.add(cono);
+      return { a: actores[nombre], z, ritmo, fase, cono };
+    });
+    meta = aro(0, -12);
+    temporal.userData = { guardias, reloj: 0, respiro: 0 };
+  }
+
+  // ¿Alguna carga queda entre el guardia y David?
+  function tapado(desde, hasta) {
+    const dx = hasta.x - desde.x;
+    const dz = hasta.z - desde.z;
+    return CARGAS.some(([x, z]) => {
+      const k = THREE.MathUtils.clamp(((x - desde.x) * dx + (z - desde.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      return Math.hypot(desde.x + dx * k - x, desde.z + dz * k - z) < 1;
+    });
+  }
+
+  function esconderse(dt) {
+    const u = temporal.userData;
+    const d = david();
+    u.reloj += dt;
+    u.respiro -= dt;
+    for (const [x, z] of CARGAS) {
+      if (Math.abs(d.x - x) < 1.5 && Math.abs(d.z - z) < 0.95) d.z = z + (d.z > z ? 0.95 : -0.95);
+    }
+    for (const g of u.guardias) {
+      const p = g.a.g.position;
+      p.set(Math.sin(u.reloj * g.ritmo + g.fase) * 3.8, 0, g.z);
+      const mira = Math.sin(u.reloj * g.ritmo * 1.7 + g.fase) * 0.9;
+      g.a.g.rotation.y = mira;
+      g.a.estado('Walking_A');
+      g.cono.position.set(p.x, 0.06, p.z);
+      g.cono.rotation.y = mira - Math.PI / 2;
+      const dx = d.x - p.x;
+      const dz = d.z - p.z;
+      const angulo = Math.atan2(Math.sin(Math.atan2(dx, dz) - mira), Math.cos(Math.atan2(dx, dz) - mira));
+      const visto = Math.hypot(dx, dz) < VISTA && Math.abs(angulo) < APERTURA && !tapado(p, d);
+      if (visto && u.respiro <= 0) {
+        errores++;
+        u.respiro = 1.5;
+        audio.error();
+        efectos.sacudir(0.4);
+        d.set(0, 0, 12);
+        $('objetivo').textContent = '¡Te vieron! Vuelve a intentarlo';
+      }
+    }
+    if (u.respiro <= 0) $('objetivo').textContent = 'Cruza sin que te vean';
+    meta.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+    if (Math.hypot(d.x, d.z + 12) < 1.3) {
+      audio.victoria();
+      entrar(indice + 1);
+    }
+  }
+
+  function buscarPergamino(dt) {
+    if (!pergamino.visible) return;
+    pergamino.rotation.y += dt * 1.5;
+    if (Math.hypot(david().x - pergamino.position.x, david().z - pergamino.position.z) > 1.1) return;
+    pergamino.visible = false;
+    guardarVersiculo(numero);
+    extra += 10;
+    audio.victoria();
+    efectos.estallido(pergamino.position.clone().setY(1), 0xffe27a, 24, 4);
+    $('hallazgo').textContent = `¡Versículo encontrado! ${VERSICULOS[numero][0].replaceAll(' ', '\u00a0')} · +10\u00a0monedas`;
+    $('hallazgo').hidden = false;
+    clearTimeout(aviso);
+    aviso = setTimeout(() => { $('hallazgo').hidden = true; }, 3500);
+  }
+
   function reunirOvejas(dt) {
     const u = temporal.userData;
     u.ovejas.forEach((o, i) => {
@@ -314,18 +414,21 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     const anterior = cap.pasos[indice]?.tipo;
     indice = i;
     paso = cap.pasos[i];
-    if (!paso) return alTerminarCapitulo(errores);
+    if (!paso) return alTerminarCapitulo(errores, extra);
     limpiarTemporal();
     tocador.parar();
     elArpa.visible = paso.tipo === 'arpa';
     // El camino se recorre solo; al salir de él todos vuelven a su sitio.
-    const solo = paso.tipo === 'camino' || paso.tipo === 'persecucion';
+    const solo = ['camino', 'persecucion', 'sigilo'].includes(paso.tipo);
+    const ocultos = { punteria: true };
+    const guardias = paso.tipo === 'sigilo' ? ['eliab', 'abinadab', 'soldado'] : [];
     decorado.visible = !solo;
-    for (const [nombre, a] of Object.entries(actores)) a.g.visible = Boolean(cap.actores[nombre]) && ((!solo && paso.tipo !== 'punteria') || nombre === 'david');
-    if ((anterior === 'camino' || anterior === 'persecucion') && !solo) {
-      david().set(cap.actores.david[0], 0, cap.actores.david[1]);
+    for (const [nombre, a] of Object.entries(actores)) a.g.visible = Boolean(cap.actores[nombre]) && ((!solo && !ocultos[paso.tipo]) || nombre === 'david' || guardias.includes(nombre));
+    if (['camino', 'persecucion', 'sigilo'].includes(anterior) && !solo) {
+      colocar();
       foco.copy(david());
     }
+    pergamino.visible = ['ir', 'reunir', 'piedras'].includes(paso.tipo) && Boolean(cap.pergamino) && !tieneVersiculo(numero);
     // Entre objetivos se sigue caminando sin levantar el dedo.
     if (paso.tipo === 'dialogo') controles.reiniciar();
     else controles.accion = controles.soltado = false;
@@ -378,6 +481,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     } else if (paso.tipo === 'persecucion') {
       panel('ir');
       prepararPersecucion();
+    } else if (paso.tipo === 'sigilo') {
+      panel('ir');
+      prepararSigilo();
     } else if (paso.tipo === 'camino') {
       panel('ir');
       prepararCamino();
@@ -406,9 +512,20 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     }
   }
 
+  function colocar() {
+    for (const [nombre, a] of Object.entries(actores)) {
+      const p = cap.actores[nombre];
+      if (!p) continue;
+      a.g.position.set(p[0], 0, p[1]);
+      const hacia = nombre === 'david' ? [0, -10] : cap.actores.david;
+      a.g.rotation.y = Math.atan2(hacia[0] - p[0], hacia[1] - p[1]);
+    }
+  }
+
   function montar(n) {
     cap = CAPITULOS[n];
-    errores = 0;
+    numero = n;
+    errores = extra = 0;
     ponerTema(cap.tema);
     scene.remove(decorado);
     decorado = new THREE.Group();
@@ -416,15 +533,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     const poner = (obj, [x, z], giro = 0) => { obj.position.set(x, 0, z); obj.rotation.y = giro; decorado.add(obj); };
     (cap.ovejas ?? []).forEach((p, i) => poner(oveja(), p, i * 2.3));
     if (cap.comida) poner(mesaComida(), cap.comida);
-    for (const [nombre, a] of Object.entries(actores)) {
-      const p = cap.actores[nombre];
-      a.g.visible = Boolean(p);
-      if (p) {
-        a.g.position.set(p[0], 0, p[1]);
-        const hacia = nombre === 'david' ? [0, -10] : cap.actores.david;
-        a.g.rotation.y = Math.atan2(hacia[0] - p[0], hacia[1] - p[1]);
-      }
-    }
+    for (const [nombre, a] of Object.entries(actores)) a.g.visible = Boolean(cap.actores[nombre]);
+    colocar();
+    if (cap.pergamino) pergamino.position.set(cap.pergamino[0], 0, cap.pergamino[1]);
     foco.set(david().x, 0, david().z);
     indice = 0;
     entrar(0);
@@ -435,6 +546,8 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     decorado.visible = false;
     limpiarTemporal();
     tocador.parar();
+    pergamino.visible = false;
+    $('hallazgo').hidden = true;
     $('dialogo').hidden = $('objetivo').hidden = true;
   }
 
@@ -445,9 +558,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     const a = actores.david;
     if (fuerza > 0.1) {
       const largo = Math.hypot(c.x, c.y);
-      const v = (pesado ? 1.8 : 6) * fuerza * dt;
+      const v = (pesado ? 1.8 : 6 * (1 + 0.08 * nivelDe('sandalias'))) * fuerza * dt;
       const enCamino = paso.tipo === 'camino';
-      const ancho = enCamino ? 5 : 14;
+      const ancho = enCamino || paso.tipo === 'sigilo' ? 5 : 14;
       david().x = THREE.MathUtils.clamp(david().x + (c.x / largo) * v, -ancho, ancho);
       if (paso.tipo !== 'punteria') david().z = THREE.MathUtils.clamp(david().z + (c.y / largo) * v, enCamino ? -31 : -14, enCamino ? 16 : 14);
       a.g.rotation.y = Math.atan2(c.x, c.y);
@@ -476,7 +589,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (controles.accion) {
       controles.accion = false;
       if (f.recarga <= 0) {
-        f.recarga = 0.8;
+        f.recarga = 0.8 * (1 - 0.15 * nivelDe('honda'));
         const m = pieza(temporal, new THREE.SphereGeometry(0.22, 8, 8), 0x6f747a, david().x, 1.6, david().z);
         f.tiros.push(m);
         actores.david.accion('Throw', 0.5);
@@ -540,7 +653,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       tocador.actualizar(dt);
     } else {
       moverDavid(dt);
-      if (paso.tipo === 'fiera') lucharFiera(dt);
+      buscarPergamino(dt);
+      if (paso.tipo === 'sigilo') esconderse(dt);
+      else if (paso.tipo === 'fiera') lucharFiera(dt);
       else if (paso.tipo === 'piedras') escogerPiedras();
       else if (paso.tipo === 'camino') recorrerCamino(dt);
       else if (paso.tipo === 'punteria') apuntarVasijas(dt);
@@ -563,6 +678,10 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     const lejos = quien === actores.goliat ? 14 : enDialogo ? 9 : 11;
     camara.position.set(foco.x, enDialogo ? 5 : 9, foco.z + lejos);
     camara.lookAt(foco.x, enDialogo ? 0.2 : 0, foco.z - (enDialogo ? 0 : 2));
+    if (paso.tipo === 'sigilo') {
+      camara.position.set(foco.x * 0.5, 14, foco.z + 10);
+      camara.lookAt(foco.x * 0.5, 0, foco.z - 3);
+    }
     if (paso.tipo === 'arpa') {
       camara.position.set(0, 5, 11);
       camara.lookAt(0, -2.2, -0.5);

@@ -27,6 +27,7 @@
     <button id="orar" class="btn">Orar</button>
     <button id="lanzar" class="btn">Honda <small id="piedras">0</small></button>
   </div>
+  <div id="hallazgo" hidden></div>
   <div id="arpa" hidden>
     <div class="calma"><span>Calma del rey</span><i><b id="calma"></b></i></div>
     <p id="compas"></p>
@@ -59,8 +60,26 @@
     <button class="btn chico" id="volverMenu">← Volver</button>
     <h2>El camino de David</h2>
     <p id="total"></p>
+    <div class="par">
+      <button class="btn chico" id="verTienda">Mejoras</button>
+      <button class="btn chico" id="verVersiculos">Versículos</button>
+    </div>
   </header>
   <div id="sendero"></div>
+</section>
+
+<section id="tienda" class="pantalla" hidden>
+  <h2>Mejoras de David</h2>
+  <p id="bolsa"></p>
+  <div class="rejilla" id="mejoras"></div>
+  <div class="lista"><button class="btn" id="volverTienda">← Mapa</button></div>
+</section>
+
+<section id="versiculos" class="pantalla hoja" hidden>
+  <h2>Mis versículos</h2>
+  <p id="cuantos"></p>
+  <ol id="listaVersiculos"></ol>
+  <div class="lista"><button class="btn" id="volverVersiculos">← Mapa</button></div>
 </section>
 
 <section id="tarjeta" class="pantalla" hidden>
@@ -77,6 +96,7 @@
 <section id="final" class="pantalla" hidden>
   <h2 id="titulo"></h2>
   <p id="estrellas" class="estrellas"></p>
+  <p id="premio"></p>
   <p id="texto"></p>
   <div class="par">
     <button class="btn" id="finalVolver">← Mapa</button>
