@@ -5,6 +5,7 @@ import { crearNivel } from './nivel.js';
 import { crearHistoria } from './historia.js';
 import { crearGuerra } from './guerra.js';
 import { crearGrupo } from './grupo.js';
+import { nombresDeRetos, logrados, cumplir, preguntaExtra, ganarExtra } from './retos.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { voz, decir, callar } from './voz.js';
@@ -55,17 +56,67 @@ const pasoFinal = (n) => CAPITULOS[n].pasos.at(-1);
 const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // Pantalla de resultado: sirve para cada parada del camino.
-function terminar(gano, estrellas, texto, extra = 0) {
+function pintarRetos(id, hechos) {
+  $(id).replaceChildren(...nombresDeRetos(capitulo).map((nombre, i) => {
+    const li = document.createElement('li');
+    li.className = hechos[i] ? 'hecho' : '';
+    li.innerHTML = '<i></i><span></span>';
+    li.children[0].textContent = hechos[i] ? '★' : '☆';
+    li.children[1].textContent = nombre;
+    return li;
+  }));
+}
+
+// Una pregunta de la Biblia que da monedas, una sola vez por parada.
+function pintarExtra(gano) {
+  const q = gano ? preguntaExtra(capitulo) : null;
+  $('extra').hidden = !q;
+  if (!q) return;
+  const [pregunta, correcta, ...resto] = q;
+  const cita = resto.pop();
+  $('abrirExtra').hidden = false;
+  $('cuerpoExtra').hidden = true;
+  $('extraPregunta').textContent = pregunta;
+  $('extraOpciones').replaceChildren(...[correcta, ...resto].sort(() => Math.random() - 0.5).map((texto) => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = texto;
+    b.addEventListener('click', () => {
+      const si = texto === correcta;
+      $('extraOpciones').querySelectorAll('button').forEach((o) => {
+        o.disabled = true;
+        if (o.textContent === correcta) o.classList.add('bien');
+        else if (o === b) o.classList.add('mal');
+      });
+      if (si) { sumarMonedas(10); ganarExtra(capitulo); audio.victoria(); } else audio.error();
+      $('extraPregunta').textContent = `${si ? '¡Correcto! +10\u00a0monedas' : 'No es esa'}\n${cita.replaceAll(' ', '\u00a0')}`;
+    });
+    return b;
+  }));
+  $('abrirExtra').onclick = () => {
+    $('abrirExtra').hidden = true;
+    $('cuerpoExtra').hidden = false;
+    decir(pregunta);
+  };
+}
+
+function terminar(gano, datos, texto, extra = 0) {
   modo = 'fin';
   let premio = 0;
+  let estrellas = 0;
+  let hechos = [];
   let crecio = '';
   if (gano) {
     const todas = leer('estrellas', []);
+    // Una estrella por cada reto cumplido.
+    const { ahora, total } = cumplir(capitulo, datos);
+    hechos = ahora;
+    estrellas = ahora.filter(Boolean).length;
     // Más monedas por estrellas nuevas; repetir también suma un poco.
-    premio = 5 + Math.max(0, estrellas - (todas[capitulo] ?? 0)) * 10 + extra;
+    premio = 5 + Math.max(0, total - (todas[capitulo] ?? 0)) * 10 + extra;
     // La primera vez que se supera una parada, David crece.
     if (!todas[capitulo]) crecio = gananciaDe(capitulo).map((n, i) => (n ? `+${n}\u00a0${i ? 'fe' : 'fuerza'}` : '')).filter(Boolean).join(' · ');
-    todas[capitulo] = Math.max(estrellas, todas[capitulo] ?? 0);
+    todas[capitulo] = Math.max(total, todas[capitulo] ?? 0);
     const saldo = monedas() + premio; // antes de guardar las estrellas
     guardar('estrellas', todas);
     guardar('monedas', saldo);
@@ -79,24 +130,27 @@ function terminar(gano, estrellas, texto, extra = 0) {
   $('texto').textContent = texto;
   $('premio').textContent = gano ? [`+${premio}\u00a0monedas`, crecio].filter(Boolean).join('\n') : '';
   $('seguir').hidden = !gano || ultimo;
+  $('retosFinal').hidden = !gano;
+  if (gano) pintarRetos('retosFinal', hechos);
+  pintarExtra(gano);
   mostrar('final');
 }
 
-const nivel = crearNivel(escena, controles, efectos, (gano, vida) => {
+const nivel = crearNivel(escena, controles, efectos, (gano, vida, piedras) => {
   modo = 'fin';
   espera = setTimeout(() => {
     audio.musica('campo');
-    terminar(gano, vida > 70 ? 3 : vida > 35 ? 2 : 1, gano
+    terminar(gano, { vida, piedras }, gano
       ? '«Tú vienes á mí con espada y lanza y escudo; mas yo vengo á ti en el nombre de Jehová de los ejércitos». 1\u00a0Samuel\u00a017:45 (RV\u00a01909)'
       : 'Muévete, espera a que baje el escudo y usa la fe.');
   }, 1800);
 });
 
-const guerra = crearGuerra(escena, efectos, (gano, vida, vencidos) => {
+const guerra = crearGuerra(escena, efectos, (gano, vida, vencidos, segundos) => {
   modo = 'fin';
   espera = setTimeout(() => {
     audio.musica('campo');
-    terminar(gano, vida > 70 ? 3 : vida > 35 ? 2 : 1, !gano
+    terminar(gano, { vida, segundos }, !gano
       ? 'Combina las tropas: lanzas contra espadas, espadas contra hondas y hondas contra lanzas.'
       : capitulo === CAPITULOS.length - 1
         ? `Venciste ${vencidos.toLocaleString('es-CO')}. «Y David iba creciendo y aumentándose, y Jehová Dios de los ejércitos era con él». 2\u00a0Samuel\u00a05:10`
@@ -111,7 +165,7 @@ const historia = crearHistoria(escena, controles, efectos, {
     historia.ocultar();
     audio.victoria();
     const c = CAPITULOS[capitulo];
-    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, c.final ?? c.desafio, extra);
+    terminar(true, { errores }, c.final ?? c.desafio, extra);
   },
 });
 
@@ -198,6 +252,7 @@ function empezarCapitulo(n) {
   $('nombre').textContent = c.titulo;
   $('cita').textContent = c.cita.replaceAll(' ', '\u00a0');
   $('reto').textContent = `Desafío: ${c.desafio}`;
+  pintarRetos('retosTarjeta', logrados(n));
   mostrar('tarjeta');
 }
 

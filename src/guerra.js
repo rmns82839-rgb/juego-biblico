@@ -198,7 +198,7 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
     // La fuerza ganada da un campamento más firme; la fe se llena antes.
     const creci = poder();
     const nivel = { ...NIVELES[n], nuestro: Math.round(NIVELES[n].base * (1 + 0.04 * (creci.fuerza - 1))), fePorSegundo: 2 * (1 + 0.06 * (creci.fe - 1)) };
-    s = { nivel, n, nuestra: nivel.nuestro, suya: nivel.base, oro: 6, suOro: 2, fe: 0, vencidos: 0, caidos: 0, fervor: 0, tiro: 0, turno: 2, aviso: 0, usados: new Set(), carril: 1, fin: false };
+    s = { nivel, n, nuestra: nivel.nuestro, suya: nivel.base, oro: 6, suOro: 2, fe: 0, vencidos: 0, caidos: 0, fervor: 0, tiro: 0, turno: 2, aviso: 0, usados: new Set(), carril: 1, fin: false, reloj: 0 };
     campo.visible = true;
     rey.reiniciar();
     suCorona.visible = nivel.valientes; // ya es rey
@@ -250,6 +250,7 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
 
   function actualizar(dt) {
     if (!s || s.fin) return;
+    s.reloj += dt;
     s.oro = Math.min(10, s.oro + 0.75 * dt);
     s.fe = Math.min(100, s.fe + s.nivel.fePorSegundo * dt);
     s.fervor = Math.max(0, s.fervor - dt);
@@ -315,7 +316,7 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
       rey.terminar(gano ? 'Cheer' : 'Death_A');
       unidades.forEach((u) => { if (u.vida > 0) u.hombres.forEach((p) => p.terminar((u.lado > 0) === gano ? 'Cheer' : 'Idle')); });
       if (gano) audio.victoria(); else audio.derrota();
-      alTerminar(gano, (s.nuestra / s.nivel.nuestro) * 100, s.vencidos);
+      alTerminar(gano, (s.nuestra / s.nivel.nuestro) * 100, s.vencidos, s.reloj);
     }
     pintar();
   }

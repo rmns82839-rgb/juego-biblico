@@ -109,7 +109,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     tiros.forEach((t) => scene.remove(t.m));
     sueltas = [];
     tiros = [];
-    s = { nuevo: true, paso: 'vuelo', fase: 1, escudero: 100, goliat: 100, cine: 0, caido: false, polvo: false, fe: 0, david: 100, piedras: 5, tiempo: 0, golpe: 0, recarga: 0, aviso: 0, fin: false, proxima: 5, apuntando: 0, vuelo: 0, carga: 0, desvio: 0, giro: 0 };
+    s = { nuevo: true, paso: 'vuelo', fase: 1, lanzadas: 0, escudero: 100, goliat: 100, cine: 0, caido: false, polvo: false, fe: 0, david: 100, piedras: 5, tiempo: 0, golpe: 0, recarga: 0, aviso: 0, fin: false, proxima: 5, apuntando: 0, vuelo: 0, carga: 0, desvio: 0, giro: 0 };
     mira.visible = enHonda.visible = false;
     jabalina.visible = false;
     enEspalda.visible = true;
@@ -128,6 +128,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     const ultima = fuerte && s.fase === 3;
     if (fuerte) s.fe = 0;
     s.piedras--;
+    s.lanzadas++;
     s.recarga = 0.6;
     david.accion('Throw', 0.5);
     audio.honda();
@@ -294,7 +295,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     gano ? audio.victoria() : audio.derrota();
     david.terminar(gano ? 'Cheer' : 'Death_A');
     if (!gano) (s.fase === 1 ? escudero : goliat).terminar('Cheer');
-    alTerminar(gano, s.david);
+    alTerminar(gano, s.david, s.lanzadas);
   }
 
   // Mantener presionado gira la honda; la palanca corrige la puntería.
