@@ -37,8 +37,8 @@ export const VERSICULOS = [
   ['1 Samuel 18:14', 'Y David se conducía prudentemente en todos sus negocios, y Jehová era con él.'],
   ['Salmos 57:1', 'En ti ha confiado mi alma, y en la sombra de tus alas me ampararé.'],
   ['1 Samuel 24:6', 'Jehová me guarde de hacer tal cosa contra mi señor, el ungido de Jehová.'],
-  ['2 Samuel 5:10', 'Y David iba creciendo y aumentándose, y Jehová Dios de los ejércitos era con él.'],
   ['2 Samuel 5:3', 'Y ungieron á David por rey sobre Israel.'],
+  ['2 Samuel 5:10', 'Y David iba creciendo y aumentándose, y Jehová Dios de los ejércitos era con él.'],
 ];
 export const tieneVersiculo = (n) => leer('versiculos', []).includes(n);
 export const guardarVersiculo = (n) => { if (!tieneVersiculo(n)) guardar('versiculos', [...leer('versiculos', []), n]); };

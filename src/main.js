@@ -28,7 +28,7 @@ if (leer('version', 1) < 2) {
   }
   guardar('version', 2);
 }
-// Versión 3: la huida, Adulam y En-gadi van antes de la guerra de los valientes.
+// Versión 3: la huida, Adulam, En-gadi y la corona se agregaron en el camino.
 if (leer('version', 1) < 3) {
   const avance = leerAvance();
   const estrellas = leer('estrellas', []);
@@ -36,6 +36,17 @@ if (leer('version', 1) < 3) {
   if (avance > 10) guardar('avance', avance + 3);
   guardar('versiculos', leer('versiculos', []).map((n) => (n === 10 ? 13 : n)));
   guardar('version', 3);
+}
+// Versión 4: orden de la Biblia, la coronación va antes de la guerra de los valientes.
+if (leer('version', 1) < 4) {
+  const estrellas = leer('estrellas', []);
+  if (estrellas.length > 13) {
+    [estrellas[13], estrellas[14]] = [estrellas[14] ?? 0, estrellas[13] ?? 0];
+    guardar('estrellas', Array.from(estrellas, (n) => n ?? 0));
+  }
+  if (leerAvance() === 14) guardar('avance', 13);
+  guardar('versiculos', leer('versiculos', []).map((n) => (n === 13 ? 14 : n === 14 ? 13 : n)));
+  guardar('version', 4);
 }
 // Los desafíos grandes son las paradas sin pergamino.
 const pasoFinal = (n) => CAPITULOS[n].pasos.at(-1);

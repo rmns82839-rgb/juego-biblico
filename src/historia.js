@@ -445,9 +445,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (paso.tipo === 'dialogo') controles.reiniciar();
     else controles.accion = controles.soltado = false;
     ajustarArmadura();
-    coronaDavid.visible = cap.pasos.slice(0, indice + 1).some((p) => p.coronar);
+    coronaDavid.visible = Boolean(cap.coronado) || cap.pasos.slice(0, indice + 1).some((p) => p.coronar);
     // Al coronarlo, la corona del rey anterior no se repite.
-    laCorona.visible = !cap.pasos.some((p) => p.coronar);
+    laCorona.visible = !cap.coronado && !cap.pasos.some((p) => p.coronar);
     Object.values(actores).forEach((a) => a.reiniciar());
 
     if (paso.tipo === 'dialogo') {

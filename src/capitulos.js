@@ -236,19 +236,6 @@ export const CAPITULOS = [
     ],
   },
   {
-    titulo: 'David y sus valientes',
-    tema: 'campamento',
-    desafio: 'Vence al gran ejército filisteo',
-    cita: '2 Samuel 23:8-23',
-    actores: { david: [0, 3], soldado: [-2.5, -1] },
-    pasos: [
-      d('Narrador', 'Con los años, Dios le dio a David hombres valientes que pelearon a su lado.'),
-      d('Soldado', 'Eleazar, Sama y Benaía están listos. Cada uno puede entrar una vez a la batalla.'),
-      d('David', 'Jehová es quien nos da la victoria. ¡Adelante, valientes!', { boton: '¡A la guerra!' }),
-      { tipo: 'guerra', nivel: 1 },
-    ],
-  },
-  {
     titulo: 'David, rey de Israel',
     tema: 'palacio',
     desafio: 'Recibe la corona',
@@ -265,6 +252,22 @@ export const CAPITULOS = [
       d('Anciano', 'Te ungimos rey sobre todo Israel.', { boton: 'Recibir la corona' }),
       d('Narrador', 'David tenía treinta años cuando comenzó a reinar, y reinó cuarenta años.', { coronar: true, anim: 'Cheer' }),
       d('David', '¿Quién soy yo, Señor, y qué es mi casa, para que me hayas traído hasta aquí?', { coronar: true }),
+    ],
+  },
+  {
+    titulo: 'David y sus valientes',
+    tema: 'campamento',
+    desafio: 'Vence al gran ejército filisteo',
+    cita: '2 Samuel 5:17-25',
+    coronado: true,
+    actores: { david: [0, 3], soldado: [-2.5, -1] },
+    pasos: [
+      d('Narrador', 'Cuando los filisteos oyeron que David había sido ungido rey, subieron todos a buscarlo.'),
+      d('David', 'Señor, ¿subiré contra los filisteos? ¿Los entregarás en mi mano?'),
+      d('Narrador', 'Jehová respondió: «Sube». Junto a David pelearon sus hombres valientes.'),
+      d('Soldado', 'Eleazar, Sama y Benaía están listos. Cada uno puede entrar una vez a la batalla.'),
+      d('David', 'Jehová es quien nos da la victoria. ¡Adelante, valientes!', { boton: '¡A la guerra!' }),
+      { tipo: 'guerra', nivel: 1 },
     ],
   },
 ];

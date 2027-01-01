@@ -1,7 +1,7 @@
 // Batalla de ejércitos: tres caminos, provisiones y tropas que se vencen entre sí.
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
-import { pieza, tienda } from './objetos.js';
+import { pieza, tienda, corona } from './objetos.js';
 import { audio } from './audio.js';
 import { crearEncuadre } from './encuadre.js';
 
@@ -89,6 +89,9 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
   rey.g.position.set(1.7, 0, BASE);
   rey.g.rotation.y = Math.PI;
   campo.add(rey.g);
+  const suCorona = corona();
+  suCorona.position.y = 2.45;
+  rey.g.add(suCorona);
 
   const geoAro = new THREE.RingGeometry(0.75, 0.95, 24);
   const geoPiedra = new THREE.SphereGeometry(0.16, 8, 6);
@@ -194,6 +197,7 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
     s = { nivel, n, nuestra: nivel.base, suya: nivel.base, oro: 6, suOro: 2, fe: 0, vencidos: 0, caidos: 0, fervor: 0, tiro: 0, turno: 2, aviso: 0, usados: new Set(), carril: 1, fin: false };
     campo.visible = true;
     rey.reiniciar();
+    suCorona.visible = nivel.valientes; // ya es rey
     $('guerra').hidden = false;
     $('valientes').hidden = !nivel.valientes;
     document.body.classList.add('guerra');
