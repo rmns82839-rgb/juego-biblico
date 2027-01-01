@@ -87,6 +87,8 @@ export const audio = {
   honda() { ruido(0.35, { frec: 400, hasta: 2500, vol: 0.4 }); },
   giro() { ruido(0.18, { frec: 500, hasta: 900, vol: 0.18 }); },
   golpe() { tono(160, 0.25, { tipo: 'square', vol: 0.25, hasta: 50 }); ruido(0.15, { frec: 300 }); },
+  trinos() { for (let i = 0; i < 12; i++) tono(1500 + (i % 3) * 260, 0.09, { tipo: 'sine', vol: 0.09, a: i * 0.22, hasta: 2300 }); },
+  trueno() { ruido(1.8, { frec: 140, hasta: 45, vol: 1 }); tono(70, 1.4, { tipo: 'sine', vol: 0.4, hasta: 30 }); },
   escudo() { tono(900, 0.35, { tipo: 'square', vol: 0.12 }); tono(1340, 0.3, { vol: 0.12 }); },
   piedra() { tono(660, 0.1, { vol: 0.2 }); tono(990, 0.12, { vol: 0.2, a: 0.08 }); },
   error() { tono(180, 0.2, { tipo: 'square', vol: 0.15 }); },

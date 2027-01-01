@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
 import { audio } from './audio.js';
 import { nivelDe } from './datos.js';
+import { crearEncuadre } from './encuadre.js';
+import { crearMareo } from './mareo.js';
+import { crearMinimapa } from './minimapa.js';
 
 function crearJabalina() {
   const g = new THREE.Group();
@@ -13,7 +16,7 @@ function crearJabalina() {
   return g;
 }
 
-const LIMITE = 14;
+const LIMITE = 8; // campo compacto para que ambos se vean grandes
 const $ = (id) => document.getElementById(id);
 
 export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
@@ -48,6 +51,23 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     },
   });
   scene.add(david.g, goliat.g, escudero.g);
+  goliat.g.rotation.order = 'YXZ'; // así puede caer hacia adelante
+  const encuadrar = crearEncuadre(camara);
+  const mareo = crearMareo(scene);
+  const radar = crearMinimapa();
+  const cabeza = (p, alto) => () => p.g.localToWorld(new THREE.Vector3(0, alto, 0));
+  const cuerpo = (p, alto) => [p.g.position.clone(), p.g.position.clone().setY(alto)];
+  let clavada;
+
+  function limpiarFinal() {
+    document.body.classList.remove('cine', 'pelea');
+    $('destello').classList.remove('ya');
+    $('relato').hidden = true;
+    mareo.quitar();
+    clavada?.removeFromParent();
+    clavada = null;
+    goliat.g.rotation.x = goliat.g.rotation.z = 0;
+  }
 
   const geoPiedra = new THREE.SphereGeometry(0.22, 10, 8);
   const matPiedra = new THREE.MeshLambertMaterial({ color: 0x6f747a });
@@ -83,11 +103,12 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
   }
 
   function reiniciar() {
+    limpiarFinal();
     sueltas.forEach((m) => scene.remove(m));
     tiros.forEach((t) => scene.remove(t.m));
     sueltas = [];
     tiros = [];
-    s = { fase: 1, escudero: 100, goliat: 100, cine: 0, caido: false, polvo: false, fe: 0, david: 100, piedras: 5, tiempo: 0, golpe: 0, recarga: 0, aviso: 0, fin: false, proxima: 5, apuntando: 0, vuelo: 0, carga: 0, desvio: 0, giro: 0 };
+    s = { nuevo: true, paso: 'vuelo', fase: 1, escudero: 100, goliat: 100, cine: 0, caido: false, polvo: false, fe: 0, david: 100, piedras: 5, tiempo: 0, golpe: 0, recarga: 0, aviso: 0, fin: false, proxima: 5, apuntando: 0, vuelo: 0, carga: 0, desvio: 0, giro: 0 };
     mira.visible = enHonda.visible = false;
     jabalina.visible = false;
     enEspalda.visible = true;
@@ -117,10 +138,34 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     // Con poca fuerza la piedra cae antes de llegar.
     tiros.push({ m, vel, fuerte, ultima, vida: ultima ? 20 : (8 + 18 * carga) / rapidez });
     // La última piedra va en cámara lenta hasta la frente.
-    if (ultima) { s.cine = 0.001; jabalina.visible = false; avisar('«¡En el nombre de Jehová!»', 6); }
+    if (ultima) empezarFinal(m);
   }
 
-  const frente = () => new THREE.Vector3(goliat.g.position.x, 3.6, goliat.g.position.z);
+  const frente = () => goliat.g.localToWorld(new THREE.Vector3(0, 3.7, 0.9));
+
+  function empezarFinal(piedra) {
+    const d = david.g.position;
+    const g = goliat.g.position;
+    // Deja espacio para que el gigante caiga sin aplastar a David.
+    const lejos = new THREE.Vector3(d.x - g.x, 0, d.z - g.z);
+    if (lejos.length() < 8) d.copy(g).add(lejos.setLength(8));
+    david.g.rotation.y = Math.atan2(g.x - d.x, g.z - d.z);
+    goliat.g.rotation.y = Math.atan2(d.x - g.x, d.z - g.z);
+    goliat.estado('Idle');
+    piedra.position.copy(d).setY(2);
+    piedra.scale.setScalar(1.6);
+    s.cine = 0.001;
+    s.paso = 'vuelo';
+    s.velocidad = Math.max(3, piedra.position.distanceTo(frente()) / 2.8);
+    jabalina.visible = false;
+    mareo.quitar();
+    radar.ocultar();
+    $('aviso').textContent = '';
+    relatar('«¡En el nombre de Jehová!»');
+    document.body.classList.add('cine');
+  }
+
+  const relatar = (texto) => { $('relato').textContent = texto; $('relato').hidden = false; };
 
   function entrarFase(n) {
     s.fase = n;
@@ -147,6 +192,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
       s.escudero -= t.fuerte ? 100 : 34;
       efectos.estallido(t.m.position, 0xffffff, 10, 3);
       escudero.accion('Hit_A', 0.4);
+      mareo.poner(cabeza(escudero, 2.8), 1.4, 0.6);
       if (s.escudero > 0) return avisar('¡Le diste!', 1);
       escudero.terminar('Death_A');
       efectos.estallido(escudero.g.position, 0xd9bd85, 24, 4);
@@ -158,48 +204,88 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     s.goliat = Math.max(25, s.goliat - (t.fuerte ? 50 : 25));
     efectos.estallido(t.m.position, t.fuerte ? 0xffd45a : 0xffffff, t.fuerte ? 24 : 10, 4);
     efectos.sacudir(t.fuerte ? 0.6 : 0.25);
+    goliat.accion('Hit_A', 0.5);
+    mareo.poner(cabeza(goliat, 4.6), t.fuerte ? 2 : 1.2, 1);
     avisar(t.fuerte ? '¡Golpe de fe!' : '¡Le diste!', 1);
     if (s.goliat === 25) entrarFase(3);
   }
 
-  // Cámara lenta del final: sigue la piedra, cae el gigante.
+  // Final en cámara lenta: la piedra vuela, Goliat se marea y cae de cara.
   function cine(dt) {
     s.cine += dt;
     const g = goliat.g.position;
-    const t = tiros.find((x) => x.ultima);
-    if (t) {
+    const frenteAlDavid = new THREE.Vector3(Math.sin(goliat.g.rotation.y), 0, Math.cos(goliat.g.rotation.y));
+    const lado = new THREE.Vector3(frenteAlDavid.z, 0, -frenteAlDavid.x);
+    if (s.paso === 'vuelo') {
+      const t = tiros.find((x) => x.ultima);
       const resto = frente().sub(t.m.position);
-      if (resto.length() < 0.45) {
-        scene.remove(t.m);
-        tiros.splice(tiros.indexOf(t), 1);
-        s.goliat = 0;
-        s.cine = 0.001;
-        s.caido = true;
-        $('vidaGoliat').style.width = '0%';
-        audio.golpe();
-        efectos.estallido(frente(), 0xffd45a, 40, 6);
-        efectos.sacudir(0.9);
-        goliat.terminar('Death_A');
-        enEspalda.visible = false;
-      } else {
-        t.m.position.addScaledVector(resto.normalize(), 5 * dt);
-        efectos.estallido(t.m.position, 0xffe9a0, 1, 0.5);
+      if (resto.length() > 0.4) {
+        t.m.position.addScaledVector(resto.normalize(), s.velocidad * dt);
+        t.m.rotation.x += 6 * dt;
+        efectos.estallido(t.m.position, 0xffe9a0, 1, 0.4);
+        // De cerca, siguiendo la piedra.
+        const p = t.m.position;
+        const ojo = p.clone().addScaledVector(lado, 5).addScaledVector(frenteAlDavid, 2).setY(p.y + 1);
+        camara.position.lerp(ojo, Math.min(1, dt * 5));
+        camara.lookAt(p);
+        return;
       }
-    } else if (s.cine > 1.5 && !s.polvo) {
-      s.polvo = true;
-      efectos.estallido(g, 0xd9bd85, 60, 8);
-      efectos.sacudir(1.2);
+      tiros.splice(tiros.indexOf(t), 1);
+      clavada = t.m;
+      clavada.position.copy(frente());
+      goliat.g.attach(clavada); // se queda en la frente
+      s.paso = 'golpe';
+      s.cine = 0.001;
+      s.goliat = 0;
+      $('vidaGoliat').style.width = '0%';
+      $('destello').classList.add('ya');
       audio.golpe();
+      audio.trinos();
+      efectos.estallido(frente(), 0xffd45a, 50, 6);
+      efectos.sacudir(0.9);
+      goliat.accion('Hit_A', 6);
+      enEspalda.visible = false;
+      mareo.poner(cabeza(goliat, 4.9), 12, 1.35);
+      relatar('¡En la frente!');
     }
-    const mirar = t ? t.m.position : g.clone().setY(1.2);
-    camara.position.lerp(new THREE.Vector3(mirar.x + 6, 4, mirar.z + 6), Math.min(1, dt * 3));
-    camara.lookAt(mirar);
-    if (s.caido && s.cine > 3) terminarPelea(true);
+    if (s.paso === 'golpe') {
+      // Primer plano de la cara mientras se tambalea.
+      goliat.g.rotation.z = Math.sin(s.cine * 3) * 0.14 * Math.min(1, s.cine);
+      const cara = g.clone().setY(4.2);
+      const ojo = cara.clone().addScaledVector(frenteAlDavid, 8.5).addScaledVector(lado, Math.sin(s.cine * 0.8) * 3).setY(4.6);
+      camara.position.lerp(ojo, Math.min(1, dt * 4));
+      camara.lookAt(cara.setY(4.4));
+      if (s.cine > 3) {
+        s.paso = 'caida';
+        s.cine = 0.001;
+        goliat.estado('Idle');
+        relatar('«…y cayó en tierra sobre su rostro»\n1\u00a0Samuel\u00a017:49');
+      }
+      return;
+    }
+    const k = Math.min(1, s.cine / 2.6);
+    goliat.g.rotation.z *= 1 - Math.min(1, dt * 3);
+    goliat.g.rotation.x = k * k * (Math.PI / 2 - 0.06);
+    if (k === 1 && !s.polvo) {
+      s.polvo = true;
+      s.golpeSuelo = s.cine;
+      for (let i = 0; i <= 4; i++) efectos.estallido(g.clone().addScaledVector(frenteAlDavid, i * 1.1).setY(0.3), 0xd9bd85, 26, 6);
+      efectos.sacudir(1.6);
+      audio.trueno();
+      audio.trinos();
+    }
+    // De lado, para ver toda la caída.
+    const puntos = [g.clone(), g.clone().setY(5.8), g.clone().addScaledVector(frenteAlDavid, 5), david.g.position.clone().setY(1.5)];
+    encuadrar(puntos, dt, { dir: [lado.x, 0.45, lado.z], ymin: -0.5, ymax: 0.55, xmax: 0.7 });
+    if (s.polvo && s.cine - s.golpeSuelo > 2.8) terminarPelea(true);
   }
 
   function terminarPelea(gano) {
     s.fin = true;
     mira.visible = enHonda.visible = false;
+    document.body.classList.remove('cine', 'pelea');
+    $('relato').hidden = true;
+    radar.ocultar();
     gano ? audio.victoria() : audio.derrota();
     david.terminar(gano ? 'Cheer' : 'Death_A');
     if (!gano) (s.fase === 1 ? escudero : goliat).terminar('Cheer');
@@ -251,7 +337,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     if (fuerza > 0.1 && !orando && !apuntandoHonda) {
       const largo = Math.hypot(c.x, c.y);
       d.x = THREE.MathUtils.clamp(d.x + (c.x / largo) * fuerza * rapido * dt, -LIMITE, LIMITE);
-      d.z = THREE.MathUtils.clamp(d.z + (c.y / largo) * fuerza * rapido * dt, -LIMITE, LIMITE);
+      d.z = THREE.MathUtils.clamp(d.z + (c.y / largo) * fuerza * rapido * dt, -11, 11);
       david.g.rotation.y = Math.atan2(c.x, c.y);
     } else {
       david.g.rotation.y = Math.atan2(g.x - d.x, g.z - d.z);
@@ -296,6 +382,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
         efectos.sacudir(0.4);
         audio.golpe();
         david.accion('Hit_A', 0.5);
+        mareo.poner(cabeza(david, 2.2), 1, 0.5);
         avisar('¡Te alcanzó la jabalina!', 1);
       }
       if (acerto || s.vuelo <= 0 || j.y < 0.1) {
@@ -351,8 +438,20 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
       if (fuera) { scene.remove(t.m); tiros.splice(i, 1); }
     }
 
-    camara.position.set(d.x * 0.6, 8, d.z + 10);
-    camara.lookAt(d.x * 0.6, 0, d.z - 4);
+    // Los dos siempre en pantalla.
+    const rivalAhora = (s.fase === 1 ? escudero : goliat);
+    const puntos = [...cuerpo(david, 2.4), ...cuerpo(rivalAhora, s.fase === 1 ? 2.9 : 4.9)];
+    if (mira.visible) puntos.push(mira.position);
+    encuadrar(puntos, s.nuevo ? 0 : dt, { dir: [0, 0.62, 1], ymin: -0.48, ymax: 0.52, minimo: 12 });
+    s.nuevo = false;
+
+    document.body.classList.add('pelea');
+    radar.pintar([
+      { x: 0, z: 9, color: '#3f9ac2', forma: 'rio' },
+      ...sueltas.map((m) => ({ x: m.position.x, z: m.position.z, color: '#d8dee6', r: 4 })),
+      { x: rivalAhora.g.position.x, z: rivalAhora.g.position.z, color: '#d8503f', r: s.fase === 1 ? 9 : 13 },
+      { x: d.x, z: d.z, color: '#5fbf5f', r: 9 },
+    ], { cz: -1, lado: 28 });
 
     $('vidaDavid').style.width = `${Math.max(0, s.david)}%`;
     $('vidaGoliat').style.width = `${Math.max(0, s.fase === 1 ? s.escudero : s.goliat)}%`;
@@ -369,6 +468,8 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     mostrar(ver) {
       david.g.visible = goliat.g.visible = escudero.g.visible = ver;
       if (!ver) {
+        limpiarFinal();
+        radar.ocultar();
         sueltas.forEach((m) => scene.remove(m));
         tiros.forEach((t) => scene.remove(t.m));
         sueltas = [];
@@ -381,6 +482,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
       david.animar(dt * ritmo);
       goliat.animar(dt * ritmo);
       escudero.animar(dt);
+      mareo.actualizar(dt * ritmo * 1.4);
     },
     reiniciar: () => { david.reiniciar(); goliat.reiniciar(); escudero.reiniciar(); reiniciar(); },
   };

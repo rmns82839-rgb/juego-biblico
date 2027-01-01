@@ -4,6 +4,8 @@ import { oveja, fiera, caminar, corona, armaduraSaul, arpa, mesaComida, pieza } 
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearArpa } from './arpa.js';
+import { crearEncuadre } from './encuadre.js';
+import { crearMinimapa } from './minimapa.js';
 import { nivelDe, tieneVersiculo, guardarVersiculo, VERSICULOS } from './datos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +49,8 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
   const armadura = armaduraSaul();
   actores.david.g.add(armadura);
 
+  const encuadrar = crearEncuadre(camara);
+  const radar = crearMinimapa();
   const elArpa = arpa();
   actores.david.g.add(elArpa);
   const tocador = crearArpa(() => errores++);
@@ -417,6 +421,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (!paso) return alTerminarCapitulo(errores, extra);
     limpiarTemporal();
     tocador.parar();
+    radar.ocultar();
     elArpa.visible = paso.tipo === 'arpa';
     // El camino se recorre solo; al salir de él todos vuelven a su sitio.
     const solo = ['camino', 'persecucion', 'sigilo'].includes(paso.tipo);
@@ -546,6 +551,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     decorado.visible = false;
     limpiarTemporal();
     tocador.parar();
+    radar.ocultar();
     pergamino.visible = false;
     $('hallazgo').hidden = true;
     $('dialogo').hidden = $('objetivo').hidden = true;
@@ -639,6 +645,38 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (u.tomadas === 5) entrar(indice + 1);
   }
 
+  // Mapa pequeño en las paradas donde se camina.
+  function pintarRadar() {
+    if (['dialogo', 'pregunta', 'arpa', 'punteria'].includes(paso.tipo)) return radar.ocultar();
+    const u = temporal.userData;
+    const d = david();
+    const punto = (p, color, r, forma) => ({ x: p.x, z: p.z, color, r, forma });
+    const cosas = [];
+    let vista = { lado: 30 };
+    if (paso.tipo === 'ir') cosas.push({ x: paso.a[0], z: paso.a[1], color: '#ffd45a', r: 11, forma: 'aro' });
+    if (paso.tipo === 'reunir') u.ovejas.forEach((o) => o.visible && cosas.push(punto(o.position, '#ffffff', 7)));
+    if (paso.tipo === 'piedras') u.lista.forEach((p) => p.m.visible && cosas.push(punto(p.m.position, p.lisa ? '#bfe6ff' : '#8a8a8a', 5)));
+    if (paso.tipo === 'fiera') cosas.push(punto(u.animal.position, '#d8503f', 10));
+    if (paso.tipo === 'camino') {
+      cosas.push(punto(meta.position, '#ffd45a', 11, 'aro'));
+      u.cosas.forEach((m) => m.visible && cosas.push(punto(m.position, '#ffe27a', 4)));
+      u.obstaculos.forEach((o) => cosas.push(punto(o.position, '#d8503f', 5)));
+      vista = { cz: -8, lado: 50 };
+    }
+    if (paso.tipo === 'persecucion') {
+      u.rocas.forEach((m) => cosas.push(punto(m.position, '#9d9480', 4)));
+      cosas.push(punto(u.leon.position, '#d8503f', 9));
+      vista = { cz: d.z - 8, lado: 30 };
+    }
+    if (paso.tipo === 'sigilo') {
+      u.guardias.forEach((g) => cosas.push(punto(g.a.g.position, '#d8503f', 8)));
+      cosas.push(punto(meta.position, '#ffd45a', 10, 'aro'));
+    }
+    if (pergamino.visible) cosas.push(punto(pergamino.position, '#c58cff', 6));
+    cosas.push(punto(d, '#5fbf5f', 9));
+    radar.pintar(cosas, vista);
+  }
+
   function actualizar(dt) {
     if (!cap || !paso) return;
     t += dt;
@@ -686,6 +724,22 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       camara.position.set(0, 5, 11);
       camara.lookAt(0, -2.2, -0.5);
     }
+    // Quien importa en la escena nunca se sale de la pantalla.
+    const de = (p, alto) => [p.clone(), p.clone().setY(alto)];
+    const altura = (a) => (a === actores.goliat ? 4.9 : 2.4);
+    if (enDialogo) {
+      // Entran todos los que están cerca, y siempre quien habla.
+      const puntos = de(david(), 2.4);
+      for (const a of Object.values(actores)) {
+        if (a !== actores.david && a.g.visible && (a === quien || a.g.position.distanceTo(david()) < 9)) puntos.push(...de(a.g.position, altura(a)));
+      }
+      encuadrar(puntos, dt, { dir: [0, 0.45, 1], ymin: -0.15, ymax: 0.6, minimo: 9 });
+    } else if (paso.tipo === 'fiera') {
+      encuadrar([...de(david(), 2.4), ...de(temporal.userData.animal.position, 2)], dt, { dir: [0, 0.75, 1], ymin: -0.45, ymax: 0.55 });
+    } else if (paso.tipo === 'persecucion') {
+      encuadrar([...de(david(), 2.4), ...de(temporal.userData.leon.position, 2)], dt, { dir: [0, 0.75, 1], ymin: -0.45, ymax: 0.55, minimo: 13 });
+    }
+    pintarRadar();
   }
 
   return {
