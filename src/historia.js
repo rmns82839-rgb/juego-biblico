@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
-import { oveja, fiera, arbol, tienda, corona, armaduraSaul, mesaComida, pieza } from './objetos.js';
+import { oveja, fiera, caminar, arbol, tienda, corona, armaduraSaul, mesaComida, pieza } from './objetos.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 
@@ -185,7 +185,8 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     const distancia = haciaDavid.length();
     animal.rotation.y = Math.atan2(haciaDavid.x, haciaDavid.z);
     animal.position.addScaledVector(haciaDavid.normalize(), Math.min(2.2 * dt, Math.max(0, distancia - 1.8)));
-    animal.position.y = Math.abs(Math.sin(t * 7)) * 0.15;
+    caminar(animal, t, distancia > 1.9 ? 0.6 : 0);
+    animal.position.y = Math.abs(Math.sin(t * 9)) * 0.08;
     // Si alcanza a David lo empuja y la fiera retrocede.
     if (distancia < 2) {
       animal.position.addScaledVector(haciaDavid, -5);

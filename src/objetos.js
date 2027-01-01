@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export function pieza(grupo, geo, color, x, y, z) {
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
@@ -9,27 +10,28 @@ export function pieza(grupo, geo, color, x, y, z) {
 const caja = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const bola = (r) => new THREE.SphereGeometry(r, 10, 8);
 
-export function oveja() {
+// Animales modelados con Blender (ver blender/animales.py).
+const cargador = new GLTFLoader();
+const cargados = {};
+
+function animal(archivo, escala) {
   const g = new THREE.Group();
-  pieza(g, bola(0.5), 0xf4efe2, 0, 0.65, 0).scale.set(1, 0.85, 1.35);
-  pieza(g, bola(0.24), 0x3b3028, 0, 0.9, 0.72);
-  [-0.22, 0.22].forEach((x) => [-0.35, 0.35].forEach((z) => pieza(g, caja(0.12, 0.4, 0.12), 0x3b3028, x, 0.2, z)));
+  g.userData.patas = [];
+  (cargados[archivo] ??= cargador.loadAsync(`/modelos/${archivo}.glb`)).then(({ scene }) => {
+    const copia = scene.clone();
+    copia.scale.setScalar(escala);
+    g.userData.patas = [0, 1, 2, 3].map((i) => copia.getObjectByName(`pata${i}`)).filter(Boolean);
+    g.add(copia);
+  });
   return g;
 }
 
-export function fiera(tipo) {
-  const leon = tipo === 'león';
-  const piel = leon ? 0xd19a3e : 0x5d3f28;
-  const g = new THREE.Group();
-  pieza(g, caja(0.9, 0.8, 1.6), piel, 0, 0.9, 0);
-  if (leon) pieza(g, bola(0.6), 0x8a4f1d, 0, 1.35, 0.85);
-  pieza(g, bola(leon ? 0.4 : 0.5), piel, 0, 1.4, 1.2);
-  [-0.18, 0.18].forEach((x) => {
-    pieza(g, bola(0.13), piel, x * 1.4, 1.8, 1.15);
-    pieza(g, bola(0.06), 0x111111, x, 1.5, leon ? 1.57 : 1.66);
-  });
-  [-0.3, 0.3].forEach((x) => [-0.55, 0.55].forEach((z) => pieza(g, caja(0.25, 0.6, 0.25), piel, x, 0.3, z)));
-  return g;
+export const oveja = () => animal('oveja', 0.95);
+export const fiera = (tipo) => (tipo === 'león' ? animal('leon', 0.9) : animal('oso', 0.95));
+
+// Mueve las patas en diagonal, como al caminar.
+export function caminar(g, t, amplitud = 0.5) {
+  g.userData.patas.forEach((p, i) => { p.rotation.x = Math.sin(t * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) * amplitud; });
 }
 
 export function arbol() {
