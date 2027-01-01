@@ -140,12 +140,12 @@ def vista(ruta):
     sc.render.engine = 'CYCLES'
     sc.cycles.samples = 24
     sc.view_settings.view_transform = 'Standard'
-    sc.render.resolution_x = sc.render.resolution_y = 480
+    sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('LADO', 480))
     sc.render.filepath = ruta
     bpy.ops.render.render(write_still=True)
 
 os.makedirs(SALIDA, exist_ok=True)
-for nombre, crear in (('oveja', oveja), ('leon', leon), ('oso', oso)):
+for nombre, crear in (('oveja', oveja), ('oso', oso)):  # el león: leon_realista.py
     bpy.ops.wm.read_factory_settings(use_empty=True)
     crear()
     bpy.ops.export_scene.gltf(filepath=os.path.join(SALIDA, f'{nombre}.glb'), export_format='GLB', export_yup=True)
