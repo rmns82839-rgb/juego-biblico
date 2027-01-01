@@ -120,3 +120,6 @@ body.guerra #joystick,body.guerra .acciones,body.guerra #aviso{visibility:hidden
 #puntajes li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;padding:10px 12px;border:1px solid #f2c14e;border-radius:14px;text-align:left}
 #puntajes b{grid-row:span 2;align-self:center;color:#f2c14e;font-size:20px}
 #puntajes span{font-weight:700;overflow-wrap:anywhere}
+#hud .voz{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-width:100px}
+body.cine .voz{visibility:hidden}
+.hoja li:not(.falta){cursor:pointer}

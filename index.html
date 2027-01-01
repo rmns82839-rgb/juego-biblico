@@ -14,6 +14,7 @@
 
 <div id="hud" hidden>
   <button id="salir" class="btn chico">← Volver</button>
+  <button class="btn chico voz">Voz: sí</button>
   <button class="btn chico sonido">Sonido: sí</button>
   <div class="barras" id="barras">
     <div class="barra"><span id="nombreDavid">David</span><i><b id="vidaDavid"></b></i></div>
@@ -70,12 +71,15 @@
 
 <section id="menu" class="pantalla">
   <h1>David contra Goliat</h1>
-  <p><span class="junto">1 Samuel 16 y 17</span></p>
+  <p><span class="junto">Del campo al trono</span></p>
   <div class="lista">
     <button class="btn" id="jugar">Jugar</button>
     <button class="btn" id="enGrupo">Jugar en grupo</button>
     <button class="btn" id="instalar" hidden>Instalar app</button>
-    <button class="btn sonido">Sonido: sí</button>
+    <div class="par">
+      <button class="btn voz">Voz: sí</button>
+      <button class="btn sonido">Sonido: sí</button>
+    </div>
   </div>
 </section>
 
@@ -102,6 +106,7 @@
 <section id="versiculos" class="pantalla hoja" hidden>
   <h2>Mis versículos</h2>
   <p id="cuantos"></p>
+  <p>Toca un versículo para escucharlo.</p>
   <ol id="listaVersiculos"></ol>
   <div class="lista"><button class="btn" id="volverVersiculos">← Mapa</button></div>
 </section>

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
 import { pieza, tienda, corona } from './objetos.js';
 import { audio } from './audio.js';
+import { decir } from './voz.js';
 import { poder } from './datos.js';
 import { crearEncuadre } from './encuadre.js';
 
@@ -350,6 +351,7 @@ export function crearGuerra({ scene, camara }, efectos, alTerminar) {
     s.usados.add(id);
     desplegar(1, id, s.carril);
     avisar(VALIENTES[id].frase, 3.5);
+    decir(VALIENTES[id].frase);
     audio.victoria();
     pintar();
   }));

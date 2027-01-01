@@ -1,6 +1,7 @@
 // Trivia por turnos: varios jugadores o equipos con un solo celular.
 import { PREGUNTAS } from './preguntas.js';
 import { audio } from './audio.js';
+import { decir, callar } from './voz.js';
 
 const $ = (id) => document.getElementById(id);
 const SEGUNDOS = 20;
@@ -32,7 +33,7 @@ export function crearGrupo(mostrar, alMenu) {
   let reloj;
   let limite;
 
-  const parar = () => clearInterval(reloj);
+  const parar = () => { clearInterval(reloj); callar(); };
 
   function pintarNombres() {
     const escritos = [...$('nombres').querySelectorAll('input')].map((i) => i.value);
@@ -108,6 +109,7 @@ export function crearGrupo(mostrar, alMenu) {
     parar();
     reloj = setInterval(pintar, 200);
     pintar();
+    decir(pregunta);
   }
 
   function seguir() {

@@ -3,6 +3,7 @@ import { crearPersonaje, tela } from './personajes.js';
 import { oveja, fiera, caminar, corona, armaduraSaul, arpa, mesaComida, pieza } from './objetos.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
+import { decir, callar } from './voz.js';
 import { crearArpa } from './arpa.js';
 import { crearEncuadre } from './encuadre.js';
 import { crearMinimapa } from './minimapa.js';
@@ -132,6 +133,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       return b;
     }));
     audio.hablar();
+    decir(paso.pregunta, paso.quien);
   }
 
   function prepararCamino() {
@@ -426,6 +428,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     indice = i;
     paso = cap.pasos[i];
     if (!paso) return alTerminarCapitulo(errores, extra);
+    callar();
     limpiarTemporal();
     tocador.parar();
     radar.ocultar();
@@ -459,6 +462,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       if (paso.anim) (quien ?? actores.david).accion(paso.anim, 2);
       if (paso.coronar) { audio.victoria(); efectos.estallido(david().clone().setY(2.6), 0xffd24a, 30, 4); }
       paso.rugido ? audio.rugido() : audio.hablar();
+      decir(paso.texto, paso.quien);
     } else if (paso.tipo === 'ir') {
       panel('ir');
       $('objetivo').textContent = paso.texto;
@@ -560,6 +564,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
   }
 
   function ocultar() {
+    callar();
     Object.values(actores).forEach((a) => { a.g.visible = false; });
     decorado.visible = false;
     limpiarTemporal();

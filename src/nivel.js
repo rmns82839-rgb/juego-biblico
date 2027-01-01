@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
 import { audio } from './audio.js';
+import { decir } from './voz.js';
 import { nivelDe, poder } from './datos.js';
 import { crearEncuadre } from './encuadre.js';
 import { crearMareo } from './mareo.js';
@@ -165,7 +166,11 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     document.body.classList.add('cine');
   }
 
-  const relatar = (texto) => { $('relato').textContent = texto; $('relato').hidden = false; };
+  const relatar = (texto) => {
+    $('relato').textContent = texto;
+    $('relato').hidden = false;
+    decir(texto.split('\n')[0]);
+  };
 
   function entrarFase(n) {
     s.fase = n;

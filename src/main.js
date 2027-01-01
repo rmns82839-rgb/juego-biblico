@@ -7,6 +7,7 @@ import { crearGuerra } from './guerra.js';
 import { crearGrupo } from './grupo.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
+import { voz, decir, callar } from './voz.js';
 import { crearEfectos } from './efectos.js';
 import { leer, guardar, MEJORAS, PRECIOS, nivelDe, monedas, sumarMonedas, comprar, VERSICULOS, tieneVersiculo, guardarVersiculo, poder, gananciaDe } from './datos.js';
 
@@ -120,6 +121,7 @@ function mostrar(id) {
 }
 
 function detener() {
+  callar();
   clearTimeout(espera);
   controles.reiniciar();
   historia.ocultar();
@@ -177,6 +179,8 @@ function pintarVersiculos() {
     const li = document.createElement('li');
     const si = tieneVersiculo(i);
     li.className = si ? '' : 'falta';
+    // Tocar un versículo encontrado lo lee en voz alta.
+    if (si) li.addEventListener('click', () => decir(`${cita.replace(/(\d+):(\d+)/, 'capítulo $1, versículo $2')}. ${texto}`));
     li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${CAPITULOS[i].pergamino ? 'Busca el pergamino' : 'Completa la parada'}</span>`;
     return li;
   }));
@@ -230,6 +234,7 @@ function empezarGuerra(n) {
 
 function botonSonido() {
   document.querySelectorAll('.sonido').forEach((b) => { b.textContent = audio.silencio ? 'Sonido: no' : 'Sonido: sí'; });
+  document.querySelectorAll('.voz').forEach((b) => { b.textContent = voz.activa ? 'Voz: sí' : 'Voz: no'; });
 }
 
 document.addEventListener('pointerdown', () => { audio.activar(); }, { capture: true });
@@ -246,6 +251,7 @@ $('verTienda').addEventListener('click', () => { pintarTienda(); mostrar('tienda
 $('verVersiculos').addEventListener('click', () => { pintarVersiculos(); mostrar('versiculos'); });
 $('volverTienda').addEventListener('click', () => irMenu('mapa'));
 $('volverVersiculos').addEventListener('click', () => irMenu('mapa'));
+document.querySelectorAll('.voz').forEach((b) => b.addEventListener('click', () => { voz.alternar(); botonSonido(); }));
 $('volverMenu').addEventListener('click', () => irMenu());
 $('volverLista').addEventListener('click', () => irMenu('mapa'));
 $('comenzar').addEventListener('click', jugarCapitulo);
@@ -260,7 +266,7 @@ $('repetir').addEventListener('click', () => {
   else if (paso.tipo === 'guerra') empezarGuerra(paso.nivel);
   else empezarCapitulo(capitulo);
 });
-document.querySelectorAll('.sonido').forEach((b) => b.addEventListener('click', () => { audio.alternar(); botonSonido(); }));
+document.querySelectorAll('.sonido').forEach((b) => b.addEventListener('click', () => { audio.alternar(); if (audio.silencio) callar(); botonSonido(); }));
 
 irMenu();
 botonSonido();

@@ -76,6 +76,9 @@ export const audio = {
     paso = 0;
     if (nombre) reloj = setInterval(tocar, TEMAS[nombre].ms);
   },
+  atenuar(si) {
+    if (salida) salida.gain.value = silencio ? 0 : si ? 0.35 : 1;
+  },
   alternar() {
     silencio = !silencio;
     try { localStorage.setItem('silencio', silencio ? '1' : '0'); } catch { /* sin almacenamiento */ }
