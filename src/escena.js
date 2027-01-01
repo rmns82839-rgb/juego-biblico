@@ -1,13 +1,5 @@
 import * as THREE from 'three';
-
-const mat = (color) => new THREE.MeshLambertMaterial({ color });
-
-function pieza(grupo, geo, color, x, y, z) {
-  const m = new THREE.Mesh(geo, mat(color));
-  m.position.set(x, y, z);
-  grupo.add(m);
-  return m;
-}
+import { pieza } from './objetos.js';
 
 export function crearEscena(contenedor) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });

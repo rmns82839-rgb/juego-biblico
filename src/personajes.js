@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 // Modelos de KayKit (CC0), ver public/modelos/LICENCIA.txt
 const cargador = new GLTFLoader();
+const cargados = {};
+const cargar = (url) => (cargados[url] ??= cargador.loadAsync(url));
 
-// Cambia el verde de la textura por lana color crema (túnica de pastor).
-export function verdeALana(textura) {
+// Cambia el verde de la textura por otro color de tela.
+export function tela(textura, [tr, tg, tb]) {
   const { width, height } = textura.image;
   const lienzo = document.createElement('canvas');
   lienzo.width = width;
@@ -18,9 +21,9 @@ export function verdeALana(textura) {
     const [r, g, b] = [p[i], p[i + 1], p[i + 2]];
     if (g > r * 1.1 && g > b) {
       const luz = Math.min(1.15, 0.45 + g / 255);
-      p[i] = Math.min(255, 232 * luz);
-      p[i + 1] = Math.min(255, 220 * luz);
-      p[i + 2] = Math.min(255, 192 * luz);
+      p[i] = Math.min(255, tr * luz);
+      p[i + 1] = Math.min(255, tg * luz);
+      p[i + 2] = Math.min(255, tb * luz);
     }
   }
   ctx.putImageData(datos, 0, 0);
@@ -51,7 +54,8 @@ export function crearPersonaje({ url, altura, ocultar, pintar }) {
     actual = accion;
   }
 
-  const listo = cargador.loadAsync(url).then(({ scene, animations }) => {
+  const listo = cargar(url).then(({ scene: original, animations }) => {
+    const scene = clone(original);
     ocultar.forEach((n) => { const o = scene.getObjectByName(n); if (o) o.visible = false; });
     if (pintar) scene.traverse((o) => { if (o.isMesh) pintar(o); });
     scene.updateMatrixWorld(true);

@@ -1,5 +1,5 @@
 export function crearControles() {
-  const estado = { x: 0, y: 0, orando: false, lanzar: false };
+  const estado = { x: 0, y: 0, orando: false, cargando: false, soltado: false, accion: false };
   const teclas = new Set();
   const base = document.getElementById('joystick');
   const perilla = document.getElementById('perilla');
@@ -31,13 +31,27 @@ export function crearControles() {
   orar.addEventListener('pointerdown', (e) => { orar.setPointerCapture(e.pointerId); estado.orando = true; orar.classList.add('activo'); });
   orar.addEventListener('pointerup', fin);
   orar.addEventListener('pointercancel', fin);
-  document.getElementById('lanzar').addEventListener('pointerdown', () => { estado.lanzar = true; });
+  const lanzar = document.getElementById('lanzar');
+  const empezarCarga = () => { estado.cargando = true; estado.accion = true; lanzar.classList.add('activo'); };
+  const soltarCarga = () => {
+    if (!estado.cargando) return;
+    estado.cargando = false;
+    estado.soltado = true;
+    lanzar.classList.remove('activo');
+  };
+  lanzar.addEventListener('pointerdown', (e) => { lanzar.setPointerCapture(e.pointerId); empezarCarga(); });
+  lanzar.addEventListener('pointerup', soltarCarga);
+  lanzar.addEventListener('pointercancel', soltarCarga);
+  lanzar.addEventListener('contextmenu', (e) => e.preventDefault());
 
   window.addEventListener('keydown', (e) => {
     teclas.add(e.code);
-    if (e.code === 'Space' && !e.repeat) estado.lanzar = true;
+    if (e.code === 'Space' && !e.repeat) empezarCarga();
   });
-  window.addEventListener('keyup', (e) => teclas.delete(e.code));
+  window.addEventListener('keyup', (e) => {
+    teclas.delete(e.code);
+    if (e.code === 'Space') soltarCarga();
+  });
 
   estado.leer = () => {
     const t = (a, b) => (teclas.has(a) || teclas.has(b) ? 1 : 0);
@@ -45,6 +59,9 @@ export function crearControles() {
     const y = estado.y + t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp');
     return { x, y, orando: estado.orando || teclas.has('KeyE') };
   };
-  estado.reiniciar = () => { soltar(); fin(); teclas.clear(); estado.lanzar = false; };
+  estado.reiniciar = () => { soltar(); fin(); teclas.clear();
+    estado.cargando = estado.soltado = estado.accion = false;
+    lanzar.classList.remove('activo');
+  };
   return estado;
 }

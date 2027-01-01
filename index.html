@@ -10,33 +10,53 @@
 
 <div id="hud" hidden>
   <button id="salir" class="btn chico">← Volver</button>
-  <div class="barras">
+  <button class="btn chico sonido">Sonido: sí</button>
+  <div class="barras" id="barras">
     <div class="barra"><span>David</span><i><b id="vidaDavid"></b></i></div>
     <div class="barra"><span>Goliat</span><i><b id="vidaGoliat"></b></i></div>
     <div class="barra"><span>Fe</span><i><b id="fe"></b></i></div>
   </div>
   <div id="aviso"></div>
+  <div id="objetivo" hidden></div>
   <div id="joystick"><div id="perilla"></div></div>
   <div class="acciones">
     <button id="orar" class="btn">Orar</button>
-    <button id="lanzar" class="btn">Lanzar <small id="piedras">0</small></button>
+    <button id="lanzar" class="btn">Honda <small id="piedras">0</small></button>
+  </div>
+  <div id="dialogo" hidden>
+    <h3 id="quien"></h3>
+    <p id="frase"></p>
+    <div class="par">
+      <button class="btn" id="atras">← Atrás</button>
+      <button class="btn" id="siguiente">Siguiente</button>
+    </div>
   </div>
 </div>
 
 <section id="menu" class="pantalla">
   <h1>David contra Goliat</h1>
-  <p>Nivel 1 · <span class="junto">1 Samuel 17</span></p>
-  <button class="btn" data-ir="historia">Jugar</button>
+  <p><span class="junto">1 Samuel 16 y 17</span></p>
+  <div class="lista">
+    <button class="btn" id="jugar">Historia</button>
+    <button class="btn" id="continuar" hidden>Continuar</button>
+    <button class="btn" id="verCapitulos">Capítulos</button>
+    <button class="btn sonido">Sonido: sí</button>
+  </div>
 </section>
 
-<section id="historia" class="pantalla" hidden>
-  <h2>Antes de la batalla</h2>
-  <p>Recoge las piedras lisas del arroyo y lánzalas con tu honda.</p>
-  <p>Cuando Goliat levanta el escudo, la piedra rebota. Si apunta con la jabalina, ¡muévete!</p>
-  <p>Mantén <b>Orar</b> sin moverte para llenar la fe. Con la fe llena, tu piedra atraviesa el escudo y golpea más fuerte.</p>
+<section id="capitulos" class="pantalla" hidden>
+  <h2>Capítulos</h2>
+  <div class="rejilla" id="lista"></div>
+  <div class="lista"><button class="btn" id="volverMenu">← Volver</button></div>
+</section>
+
+<section id="tarjeta" class="pantalla" hidden>
+  <p id="numero"></p>
+  <h2 id="nombre"></h2>
+  <p id="cita"></p>
   <div class="par">
-    <button class="btn" data-ir="menu">← Volver</button>
-    <button class="btn" id="empezar">Empezar</button>
+    <button class="btn" id="volverLista">← Volver</button>
+    <button class="btn" id="comenzar">Comenzar</button>
   </div>
 </section>
 
@@ -44,7 +64,7 @@
   <h2 id="titulo"></h2>
   <p id="texto"></p>
   <div class="par">
-    <button class="btn" data-ir="menu">← Volver</button>
+    <button class="btn" id="finalVolver">← Volver</button>
     <button class="btn" id="repetir">Repetir</button>
   </div>
 </section>
