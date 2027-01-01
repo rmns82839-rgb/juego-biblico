@@ -83,6 +83,7 @@ export const audio = {
     return silencio;
   },
   get silencio() { return silencio; },
+  cuerda(frec) { tono(frec, 1.1, { vol: 0.25 }); tono(frec * 2, 0.6, { tipo: 'sine', vol: 0.06 }); },
   honda() { ruido(0.35, { frec: 400, hasta: 2500, vol: 0.4 }); },
   giro() { ruido(0.18, { frec: 500, hasta: 900, vol: 0.18 }); },
   golpe() { tono(160, 0.25, { tipo: 'square', vol: 0.25, hasta: 50 }); ruido(0.15, { frec: 300 }); },

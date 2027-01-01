@@ -56,3 +56,15 @@ h1,h2{color:#f2c14e;text-wrap:balance}
 .parada:disabled{opacity:.5}
 .parada.actual i{animation:latido 1.1s infinite alternate}
 @keyframes latido{to{transform:scale(1.14);box-shadow:0 0 22px #f2c14e}}
+#arpa{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));height:58%;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:12px;border:1px solid #f2c14e;border-radius:18px;background:rgba(27,20,8,.86);text-align:center;pointer-events:auto}
+.calma{display:grid;gap:4px;font-weight:700;color:#f2c14e}
+.calma i{height:10px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden}
+.calma b{display:block;width:0;height:100%;background:#5fbf5f}
+#compas{min-height:36px;display:grid;place-items:center;font-size:14px;line-height:1.3;text-wrap:balance}
+.carriles,.cuerdas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.carriles{position:relative;overflow:hidden}
+.carril{position:relative;border-radius:8px;background:linear-gradient(90deg,transparent 47%,rgba(242,193,78,.45) 50%,transparent 53%)}
+.carriles::after{content:'';position:absolute;left:0;right:0;top:86%;height:3px;background:#fff7e6;box-shadow:0 0 10px #f2c14e}
+.carril i{position:absolute;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#f2c14e;box-shadow:0 0 12px #f2c14e}
+.cuerda{height:58px;border:1px solid #f2c14e;border-radius:14px;background:rgba(60,42,12,.95);color:#fff7e6;font-size:24px;touch-action:none}
+.cuerda:active{background:#f2c14e;color:#1b1408}

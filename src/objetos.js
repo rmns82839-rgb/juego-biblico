@@ -69,6 +69,16 @@ export function armaduraSaul() {
   return g;
 }
 
+// Arpa pequeña que David lleva al frente.
+export function arpa() {
+  const g = new THREE.Group();
+  pieza(g, new THREE.TorusGeometry(0.4, 0.06, 8, 20, Math.PI), 0xc8913c, 0, 0.9, 0).rotation.z = Math.PI / 2;
+  pieza(g, caja(0.08, 0.86, 0.08), 0x8a5a28, 0.02, 0.9, 0);
+  [-0.28, -0.18, -0.09].forEach((x) => pieza(g, caja(0.015, 0.7, 0.015), 0xfff1c4, x, 0.9, 0));
+  g.position.set(0.25, 0, 0.55);
+  return g;
+}
+
 export function mesaComida() {
   const g = new THREE.Group();
   pieza(g, caja(1.6, 0.5, 0.9), 0x7a522b, 0, 0.25, 0);

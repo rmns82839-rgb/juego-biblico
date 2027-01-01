@@ -18,6 +18,16 @@ let espera;
 const leer = (clave, defecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? defecto; } catch { return defecto; } };
 const guardar = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin almacenamiento */ } };
 const leerAvance = () => leer('avance', 0);
+if (leer('version', 1) < 2) {
+  const avance = leerAvance();
+  if (avance > 2) {
+    const estrellas = leer('estrellas', []);
+    estrellas.splice(2, 0, 0);
+    guardar('estrellas', estrellas);
+    guardar('avance', avance + 1);
+  }
+  guardar('version', 2);
+}
 const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // Pantalla de resultado: sirve para cada parada del camino.

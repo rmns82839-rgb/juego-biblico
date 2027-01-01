@@ -101,7 +101,7 @@ const TEMAS = {
       suelo(g, 0x7fa047);
       hierba(g, r, [0x5f8a34, 0x78a63c, 0x4f7a2c, 0x94b84a], 1600);
       flores(g, r, 220);
-      esparcir(g, 22, r, (x, z) => en(g, arbol(), x, z), 11);
+      esparcir(g, 30, r, (x, z) => { if (Math.abs(x) > 8) en(g, arbol(), x, z); }, 11);
       esparcir(g, 14, r, roca(g, 0x8f8a78), 12);
       montes(g, 0x5c7a3c, r);
     },
