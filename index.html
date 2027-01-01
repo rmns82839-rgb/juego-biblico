@@ -73,6 +73,7 @@
   <p><span class="junto">1 Samuel 16 y 17</span></p>
   <div class="lista">
     <button class="btn" id="jugar">Jugar</button>
+    <button class="btn" id="enGrupo">Jugar en grupo</button>
     <button class="btn" id="instalar" hidden>Instalar app</button>
     <button class="btn sonido">Sonido: sí</button>
   </div>
@@ -126,6 +127,59 @@
     <button class="btn" id="repetir">Repetir</button>
   </div>
   <div class="lista"><button class="btn" id="seguir">Seguir el camino</button></div>
+</section>
+
+<section id="grupo" class="pantalla" hidden>
+  <h2>Trivia en grupo</h2>
+  <p>Por turnos, en un solo celular. Escriban el nombre de cada jugador o equipo.</p>
+  <div class="cantidad">
+    <button class="btn" id="menos">−</button>
+    <b id="cuantosJuegan"></b>
+    <button class="btn" id="mas">+</button>
+  </div>
+  <div class="rejilla" id="nombres"></div>
+  <p>Preguntas por jugador</p>
+  <div class="tres ancho">
+    <button class="btn" data-rondas="3">3</button>
+    <button class="btn" data-rondas="4">4</button>
+    <button class="btn" data-rondas="5">5</button>
+  </div>
+  <div class="par">
+    <button class="btn" id="volverGrupo">← Menú</button>
+    <button class="btn" id="empezarGrupo">Empezar</button>
+  </div>
+</section>
+
+<section id="turno" class="pantalla" hidden>
+  <p>Turno de</p>
+  <h1 id="deQuien"></h1>
+  <p id="cual"></p>
+  <p>Pásenle el celular.</p>
+  <div class="par">
+    <button class="btn" id="salirTurno">← Salir</button>
+    <button class="btn" id="listoTurno">¡Listo!</button>
+  </div>
+</section>
+
+<section id="trivia" class="pantalla" hidden>
+  <h2 id="juegaAhora"></h2>
+  <div class="tiempo"><i><b id="tiempo"></b></i><span id="segundos"></span></div>
+  <p id="enunciado"></p>
+  <div class="lista" id="respuestas"></div>
+  <p id="resultado"></p>
+  <div class="par">
+    <button class="btn" id="salirTrivia">← Salir</button>
+    <button class="btn" id="otroTurno">Siguiente</button>
+  </div>
+</section>
+
+<section id="tabla" class="pantalla" hidden>
+  <h2 id="ganador"></h2>
+  <ol id="puntajes"></ol>
+  <div class="par">
+    <button class="btn" id="tablaMenu">← Menú</button>
+    <button class="btn" id="otraVez">Jugar otra vez</button>
+  </div>
 </section>
 
 <script type="module" src="/src/main.js"></script>

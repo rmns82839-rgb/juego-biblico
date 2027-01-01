@@ -4,6 +4,7 @@ import { crearControles } from './controles.js';
 import { crearNivel } from './nivel.js';
 import { crearHistoria } from './historia.js';
 import { crearGuerra } from './guerra.js';
+import { crearGrupo } from './grupo.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearEfectos } from './efectos.js';
@@ -114,7 +115,7 @@ const historia = crearHistoria(escena, controles, efectos, {
 });
 
 function mostrar(id) {
-  ['menu', 'mapa', 'tienda', 'versiculos', 'final', 'tarjeta'].forEach((p) => { $(p).hidden = p !== id; });
+  ['menu', 'mapa', 'tienda', 'versiculos', 'final', 'tarjeta', 'grupo', 'turno', 'trivia', 'tabla'].forEach((p) => { $(p).hidden = p !== id; });
   $('hud').hidden = id !== null;
 }
 
@@ -239,6 +240,8 @@ document.addEventListener('click', (e) => {
   if (b.dataset.cap) empezarCapitulo(Number(b.dataset.cap));
 });
 $('jugar').addEventListener('click', () => irMenu('mapa'));
+const grupo = crearGrupo(mostrar, () => mostrar('menu'));
+$('enGrupo').addEventListener('click', () => grupo.abrir());
 $('verTienda').addEventListener('click', () => { pintarTienda(); mostrar('tienda'); });
 $('verVersiculos').addEventListener('click', () => { pintarVersiculos(); mostrar('versiculos'); });
 $('volverTienda').addEventListener('click', () => irMenu('mapa'));

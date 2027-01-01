@@ -100,3 +100,23 @@ body.pelea #minimapa{top:calc(164px + env(safe-area-inset-top));width:84px;heigh
 body.guerra #joystick,body.guerra .acciones,body.guerra #aviso{visibility:hidden}
 .parada.cueva i{background:#6b5644}
 #total,#premio{white-space:pre-line;line-height:1.6}
+.pantalla{justify-content:safe center}
+.cantidad{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;width:100%;max-width:340px}
+.cantidad .btn{min-width:0;font-size:24px}
+.cantidad .btn:disabled{opacity:.4}
+#nombres input{width:100%;min-width:0;height:48px;padding:0 10px;border:1px solid #f2c14e;border-radius:12px;background:rgba(0,0,0,.35);color:#fff7e6;font:600 16px system-ui;text-align:center;-webkit-user-select:text;user-select:text}
+.ancho{width:100%;max-width:340px}
+.ancho .btn{min-width:0}
+.tiempo{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:10px;width:100%;max-width:340px;font-weight:700}
+.tiempo i{height:12px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden}
+.tiempo b{display:block;height:100%;background:#f2c14e}
+#enunciado{min-height:54px;font-size:19px;font-weight:700}
+#respuestas .btn{height:auto;min-height:52px;padding:8px 12px;text-wrap:balance}
+#respuestas .btn:disabled{opacity:.45}
+#respuestas .btn.bien{opacity:1;background:#3f8f3f}
+#respuestas .btn.mal{opacity:1;background:#a8372b}
+#resultado{min-height:48px;white-space:pre-line;font-weight:700;color:#f2c14e}
+#puntajes{display:grid;gap:10px;width:100%;max-width:340px;list-style:none}
+#puntajes li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;padding:10px 12px;border:1px solid #f2c14e;border-radius:14px;text-align:left}
+#puntajes b{grid-row:span 2;align-self:center;color:#f2c14e;font-size:20px}
+#puntajes span{font-weight:700;overflow-wrap:anywhere}
