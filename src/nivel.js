@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
 import { audio } from './audio.js';
-import { nivelDe } from './datos.js';
+import { nivelDe, poder } from './datos.js';
 import { crearEncuadre } from './encuadre.js';
 import { crearMareo } from './mareo.js';
 import { crearMinimapa } from './minimapa.js';
@@ -323,7 +323,9 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     const g = rival.g.position;
     const c = controles.leer();
     const rapido = 6 * (1 + 0.08 * nivelDe('sandalias'));
-    const dureza = 1 - 0.15 * nivelDe('tunica');
+    // Lo que David creció en el camino: resiste más y su fe sube antes.
+    const creci = poder();
+    const dureza = (1 - 0.15 * nivelDe('tunica')) * (1 - 0.04 * (creci.fuerza - 1));
     const fuerza = Math.min(1, Math.hypot(c.x, c.y));
     const orando = c.orando && fuerza < 0.1;
 
@@ -342,7 +344,7 @@ export function crearNivel({ scene, camara }, controles, efectos, alTerminar) {
     } else {
       david.g.rotation.y = Math.atan2(g.x - d.x, g.z - d.z);
     }
-    if (orando) s.fe = Math.min(100, s.fe + 34 * (1 + 0.3 * nivelDe('oracion')) * dt);
+    if (orando) s.fe = Math.min(100, s.fe + 34 * (1 + 0.3 * nivelDe('oracion')) * (1 + 0.06 * (creci.fe - 1)) * dt);
     david.estado(orando ? 'Spellcasting' : apuntandoHonda ? 'Idle' : fuerza > 0.1 ? 'Running_A' : 'Idle');
 
     // Goliat persigue y alterna 3 s descubierto y 1.5 s con escudo arriba.

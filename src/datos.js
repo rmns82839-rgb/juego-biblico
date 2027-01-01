@@ -42,3 +42,11 @@ export const VERSICULOS = [
 ];
 export const tieneVersiculo = (n) => leer('versiculos', []).includes(n);
 export const guardarVersiculo = (n) => { if (!tieneVersiculo(n)) guardar('versiculos', [...leer('versiculos', []), n]); };
+
+// Lo que David gana en cada parada superada: [fuerza, fe].
+const CRECE = [[0, 1], [1, 1], [0, 1], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 1], [1, 1], [0, 0]];
+export const gananciaDe = (n) => CRECE[n] ?? [0, 0];
+export function poder() {
+  const estrellas = leer('estrellas', []);
+  return CRECE.reduce((p, [fuerza, fe], i) => (estrellas[i] ? { fuerza: p.fuerza + fuerza, fe: p.fe + fe } : p), { fuerza: 1, fe: 1 });
+}

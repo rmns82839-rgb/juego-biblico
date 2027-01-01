@@ -7,7 +7,7 @@ import { crearGuerra } from './guerra.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 import { crearEfectos } from './efectos.js';
-import { leer, guardar, MEJORAS, PRECIOS, nivelDe, monedas, sumarMonedas, comprar, VERSICULOS, tieneVersiculo, guardarVersiculo } from './datos.js';
+import { leer, guardar, MEJORAS, PRECIOS, nivelDe, monedas, sumarMonedas, comprar, VERSICULOS, tieneVersiculo, guardarVersiculo, poder, gananciaDe } from './datos.js';
 
 const $ = (id) => document.getElementById(id);
 const escena = crearEscena($('juego'));
@@ -56,10 +56,13 @@ const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 function terminar(gano, estrellas, texto, extra = 0) {
   modo = 'fin';
   let premio = 0;
+  let crecio = '';
   if (gano) {
     const todas = leer('estrellas', []);
     // Más monedas por estrellas nuevas; repetir también suma un poco.
     premio = 5 + Math.max(0, estrellas - (todas[capitulo] ?? 0)) * 10 + extra;
+    // La primera vez que se supera una parada, David crece.
+    if (!todas[capitulo]) crecio = gananciaDe(capitulo).map((n, i) => (n ? `+${n}\u00a0${i ? 'fe' : 'fuerza'}` : '')).filter(Boolean).join(' · ');
     todas[capitulo] = Math.max(estrellas, todas[capitulo] ?? 0);
     const saldo = monedas() + premio; // antes de guardar las estrellas
     guardar('estrellas', todas);
@@ -72,7 +75,7 @@ function terminar(gano, estrellas, texto, extra = 0) {
   $('titulo').textContent = gano ? (CAPITULOS[capitulo].pergamino ? '¡Desafío superado!' : '¡Victoria!') : guerra ? 'Los filisteos vencieron' : 'Goliat venció esta vez';
   $('estrellas').textContent = gano ? dibujoEstrellas(estrellas) : '';
   $('texto').textContent = texto;
-  $('premio').textContent = gano ? `+${premio}\u00a0monedas` : '';
+  $('premio').textContent = gano ? [`+${premio}\u00a0monedas`, crecio].filter(Boolean).join('\n') : '';
   $('seguir').hidden = !gano || ultimo;
   mostrar('final');
 }
@@ -137,7 +140,7 @@ function pintarMapa() {
     return b;
   });
   $('sendero').replaceChildren(...paradas.reverse());
-  $('total').textContent = `★ ${estrellas.reduce((a, n) => a + (n || 0), 0)} de ${CAPITULOS.length * 3}`;
+  $('total').textContent = `★ ${estrellas.reduce((a, n) => a + (n || 0), 0)} de ${CAPITULOS.length * 3}\nFuerza ${poder().fuerza} · Fe ${poder().fe}`;
 }
 
 function irMenu(pantalla = 'menu') {

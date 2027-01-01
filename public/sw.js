@@ -1,4 +1,4 @@
-const CACHE = 'david-v9';
+const CACHE = 'david-v10';
 const FIJOS = ['/', '/manifest.webmanifest', '/icono-192.png',
   ...['david', 'goliat', 'leon', 'oso', 'oveja'].map((n) => `/modelos/${n}.glb`)];
 
