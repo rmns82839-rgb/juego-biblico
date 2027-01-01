@@ -2,7 +2,7 @@
 const d = (quien, texto, extra = {}) => ({ tipo: 'dialogo', quien, texto, ...extra });
 const ir = (a, texto) => ({ tipo: 'ir', a, texto });
 const camino = (texto, cosa, obstaculo) => ({ tipo: 'camino', texto, cosa, obstaculo });
-const q = (pregunta, opciones, correcta) => ({ tipo: 'pregunta', pregunta, opciones, correcta });
+const q = (pregunta, opciones, correcta, quien = 'Saúl') => ({ tipo: 'pregunta', pregunta, opciones, correcta, quien });
 
 export const CAPITULOS = [
   {
@@ -182,6 +182,60 @@ export const CAPITULOS = [
     ],
   },
   {
+    titulo: 'Huir de Saúl',
+    pergamino: [2.2, 1.5],
+    tema: 'camino',
+    desafio: 'Escapa hacia el desierto',
+    cita: '1 Samuel 18 al 20',
+    actores: { david: [0, 3], saul: [1.5, -3], jonatan: [-3.5, -0.5] },
+    pasos: [
+      d('Narrador', 'Las mujeres cantaban: «Saúl hirió sus miles, y David sus diez miles». Saúl se enojó mucho.'),
+      d('Saúl', '¿A David le dan diez miles y a mí miles? ¡Ya no le falta más que el reino!', { anim: '1H_Melee_Attack_Chop', rugido: true }),
+      d('Narrador', 'Saúl arrojó su lanza contra David, pero David se apartó de delante de él dos veces.'),
+      ir([-2.5, 0.5], 'Habla con Jonatán'),
+      d('Jonatán', 'Mi padre procura matarte. Te amo como a mi propia alma: huye y escóndete.'),
+      d('David', 'Jehová te guarde, hermano mío. No olvidaré nuestro pacto.'),
+      camino('Huye hacia el desierto', 'pan', 'roca'),
+      d('David', 'Jehová me ha librado otra vez. Él es mi refugio.'),
+    ],
+  },
+  {
+    titulo: 'La cueva de Adulam',
+    pergamino: [-2.5, 1.5],
+    tema: 'cueva',
+    desafio: 'Reúne y entrena a tus hombres',
+    cita: '1 Samuel 22:1-2',
+    actores: { david: [0, 4], soldado: [-2, -3], eliab: [2, -3], abinadab: [4, -1.5] },
+    pasos: [
+      d('Narrador', 'David escapó a la cueva de Adulam. Allí llegaron sus hermanos y la casa de su padre.'),
+      d('Narrador', 'También se juntaron con él los afligidos, los que debían y los amargados de espíritu: unos cuatrocientos hombres.'),
+      ir([0, -1], 'Recibe a los que llegan'),
+      d('Soldado', 'No tenemos a dónde ir. Sé nuestro capitán.'),
+      d('David', 'Quédense conmigo. Aprenderán a pelear y a confiar en Jehová.', { boton: 'Entrenar' }),
+      { tipo: 'punteria' },
+      d('Soldado', '¡Con un capitán así no tendremos miedo!'),
+    ],
+  },
+  {
+    titulo: 'En-gadi: perdonar al rey',
+    pergamino: [3, 9],
+    tema: 'cueva',
+    desafio: 'Acércate a Saúl sin que te vean',
+    cita: '1 Samuel 24',
+    actores: { david: [0, 7], saul: [0, -4], soldado: [-3, 2] },
+    pasos: [
+      d('Narrador', 'Saúl salió con tres mil hombres a buscar a David, y entró en la cueva donde él se escondía.'),
+      d('Soldado', 'Este es el día. Dios ha puesto a tu enemigo en tu mano.'),
+      ir([0, 4], 'Piensa qué vas a hacer'),
+      d('David', 'Me acercaré en silencio, pero no le haré daño.', { boton: 'Ir en silencio' }),
+      { tipo: 'sigilo' },
+      d('Narrador', 'David cortó la orilla del manto de Saúl sin que él lo sintiera.'),
+      q('Tus hombres quieren que lo mates. ¿Qué respondes?', ['Es hora de vengarme', 'No tocaré al ungido de Jehová', 'Que lo haga otro'], 1, 'Soldado'),
+      d('David', 'Rey mi señor, mira la orilla de tu manto en mi mano. No hay mal ni traición en mí.'),
+      d('Saúl', 'Más justo eres tú que yo. Ahora entiendo que tú has de reinar.'),
+    ],
+  },
+  {
     titulo: 'David y sus valientes',
     tema: 'campamento',
     desafio: 'Vence al gran ejército filisteo',
@@ -192,6 +246,25 @@ export const CAPITULOS = [
       d('Soldado', 'Eleazar, Sama y Benaía están listos. Cada uno puede entrar una vez a la batalla.'),
       d('David', 'Jehová es quien nos da la victoria. ¡Adelante, valientes!', { boton: '¡A la guerra!' }),
       { tipo: 'guerra', nivel: 1 },
+    ],
+  },
+  {
+    titulo: 'David, rey de Israel',
+    tema: 'palacio',
+    desafio: 'Recibe la corona',
+    cita: '2 Samuel 5:1-5',
+    final: '«Y ungieron á David por rey sobre Israel». 2\u00a0Samuel\u00a05:3. Desde las ovejas hasta el trono, Jehová estuvo con él.',
+    actores: { david: [0, 4], isai: [0, -2], soldado: [-3.5, -0.5], eliab: [3.5, -0.5] },
+    pasos: [
+      d('Narrador', 'Después de la muerte de Saúl, todas las tribus de Israel vinieron a David en Hebrón.'),
+      d('Anciano', 'Jehová te ha dicho: tú apacentarás a mi pueblo Israel, y tú serás su príncipe.'),
+      ir([0, 0], 'Acércate a los ancianos'),
+      q('¿Quién venció al gigante con una honda?', ['Saúl', 'David', 'Jonatán'], 1, 'Anciano'),
+      q('¿A quién no quisiste dañar en En-gadi?', ['Al ungido de Jehová', 'A Goliat', 'A un león'], 0, 'Anciano'),
+      q('¿De quién es la victoria?', ['De la espada', 'Del ejército', 'De Jehová'], 2, 'Anciano'),
+      d('Anciano', 'Te ungimos rey sobre todo Israel.', { boton: 'Recibir la corona' }),
+      d('Narrador', 'David tenía treinta años cuando comenzó a reinar, y reinó cuarenta años.', { coronar: true, anim: 'Cheer' }),
+      d('David', '¿Quién soy yo, Señor, y qué es mi casa, para que me hayas traído hasta aquí?', { coronar: true }),
     ],
   },
 ];

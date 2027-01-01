@@ -28,6 +28,15 @@ if (leer('version', 1) < 2) {
   }
   guardar('version', 2);
 }
+// Versión 3: la huida, Adulam y En-gadi van antes de la guerra de los valientes.
+if (leer('version', 1) < 3) {
+  const avance = leerAvance();
+  const estrellas = leer('estrellas', []);
+  if (estrellas.length > 10) { estrellas.splice(10, 0, 0, 0, 0); guardar('estrellas', estrellas); }
+  if (avance > 10) guardar('avance', avance + 3);
+  guardar('versiculos', leer('versiculos', []).map((n) => (n === 10 ? 13 : n)));
+  guardar('version', 3);
+}
 // Los desafíos grandes son las paradas sin pergamino.
 const pasoFinal = (n) => CAPITULOS[n].pasos.at(-1);
 const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -85,7 +94,8 @@ const historia = crearHistoria(escena, controles, efectos, {
   alTerminarCapitulo(errores, extra) {
     historia.ocultar();
     audio.victoria();
-    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, CAPITULOS[capitulo].desafio, extra);
+    const c = CAPITULOS[capitulo];
+    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, c.final ?? c.desafio, extra);
   },
 });
 
@@ -152,7 +162,7 @@ function pintarVersiculos() {
     const li = document.createElement('li');
     const si = tieneVersiculo(i);
     li.className = si ? '' : 'falta';
-    li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${CAPITULOS[i].pergamino ? 'Busca el pergamino' : 'Gana la batalla'}</span>`;
+    li.innerHTML = si ? `<b>${cita}</b><span>${texto}</span>` : `<b>Parada ${i + 1}</b><span>${CAPITULOS[i].pergamino ? 'Busca el pergamino' : 'Completa la parada'}</span>`;
     return li;
   }));
 }

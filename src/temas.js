@@ -125,6 +125,25 @@ const TEMAS = {
       montes(g, 0xb98a55, r);
     },
   },
+  // Cueva en las peñas de En-gadi y Adulam.
+  cueva: {
+    cielo: 0x2a2430, luz: [0xc9b8a0, 0x3a2a1c, 1.6], sol: [0xffc98a, 1.2],
+    armar(g, r) {
+      suelo(g, 0x8a7258);
+      for (let z = 14; z > -22; z -= 2.6) {
+        [-1, 1].forEach((s) => {
+          pieza(g, new THREE.DodecahedronGeometry(2.2 + r() * 1.6), 0x5e4c3c, s * (10 + r() * 2), 1 + r(), z);
+          if (r() > 0.4) pieza(g, cono(0.6, 2 + r() * 2, 5), 0x6e5a46, s * (7.6 + r()), 1, z + 1.2);
+        });
+      }
+      for (let x = -12; x <= 12; x += 3) pieza(g, new THREE.DodecahedronGeometry(2.5 + r() * 2), 0x4f4034, x, 1.5 + r() * 2, -21);
+      [[-7, 3], [7, -6], [-7, -12]].forEach(([x, z]) => {
+        pieza(g, cono(0.45, 0.8, 7), 0xff8a2a, x, 0.4, z);
+        pieza(g, cono(0.25, 0.55, 7), 0xffd24a, x, 0.7, z);
+      });
+      guijarros(g, r, [0x6a5744, 0x9a8468], 500);
+    },
+  },
   // Campamento de Israel en el valle.
   campamento: {
     cielo: 0xc9d3dc, luz: [0xffffff, 0x6f5a3a, 1.5], sol: [0xffffff, 1.2],

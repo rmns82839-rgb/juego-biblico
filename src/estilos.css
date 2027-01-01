@@ -98,3 +98,4 @@ body.pelea #minimapa{top:calc(164px + env(safe-area-inset-top));width:84px;heigh
 .tropas small{font-size:11px;font-weight:400;white-space:nowrap}
 #guerra .btn:disabled{opacity:.4}
 body.guerra #joystick,body.guerra .acciones,body.guerra #aviso{visibility:hidden}
+.parada.cueva i{background:#6b5644}

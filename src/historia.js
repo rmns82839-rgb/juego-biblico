@@ -33,8 +33,9 @@ const ELENCO = {
   soldado: guerrero(0xb9a27c, 2.6, [...ESCUDOS, '1H_Sword', 'Knight_Cape']),
   saul: guerrero(0xb78cff, 2.9),
   goliat: guerrero(0xffc25a, 4.6, [...ESCUDOS, 'Knight_Cape']),
+  jonatan: pastor([70, 110, 200], 2.5),
 };
-const NOMBRES = { David: 'david', 'Isaí': 'isai', Samuel: 'samuel', Eliab: 'eliab', Soldado: 'soldado', 'Saúl': 'saul', Goliat: 'goliat' };
+const NOMBRES = { David: 'david', 'Isaí': 'isai', Samuel: 'samuel', Eliab: 'eliab', Soldado: 'soldado', 'Saúl': 'saul', Goliat: 'goliat', 'Jonatán': 'jonatan', Anciano: 'isai' };
 
 export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, { alBatalla, alGuerra, alTerminarCapitulo }) {
   const actores = {};
@@ -46,6 +47,10 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
   const laCorona = corona();
   laCorona.position.y = 2.85;
   actores.saul.g.add(laCorona);
+  const coronaDavid = corona();
+  coronaDavid.position.y = 2.15;
+  coronaDavid.scale.setScalar(0.85);
+  actores.david.g.add(coronaDavid);
   const armadura = armaduraSaul();
   actores.david.g.add(armadura);
 
@@ -111,7 +116,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     panel('dialogo');
     $('botonesDialogo').hidden = true;
     $('opciones').hidden = false;
-    $('quien').textContent = 'Saúl';
+    $('quien').textContent = paso.quien;
     $('frase').textContent = paso.pregunta;
     $('opciones').replaceChildren(...paso.opciones.map((texto, n) => {
       const b = document.createElement('button');
@@ -318,8 +323,10 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     david().set(0, 0, 12);
     foco.copy(david());
     for (const [x, z] of CARGAS) {
-      pieza(temporal, new THREE.BoxGeometry(2.2, 1.4, 1.1), 0x8a6236, x, 0.7, z);
-      pieza(temporal, new THREE.BoxGeometry(1.2, 0.8, 0.9), 0xa97c46, x + 0.2, 1.8, z);
+      // En la cueva hay peñas; en el campamento, carga apilada.
+      const cueva = cap.tema === 'cueva';
+      pieza(temporal, cueva ? new THREE.DodecahedronGeometry(1.15) : new THREE.BoxGeometry(2.2, 1.4, 1.1), cueva ? 0x6e5a46 : 0x8a6236, x, 0.7, z);
+      pieza(temporal, cueva ? new THREE.DodecahedronGeometry(0.65) : new THREE.BoxGeometry(1.2, 0.8, 0.9), cueva ? 0x85705a : 0xa97c46, x + 0.2, 1.8, z);
     }
     const guardias = [['eliab', 4.8, 0.7, 0], ['abinadab', -0.2, 0.55, 2], ['soldado', -5.5, 0.85, 4]].map(([nombre, z, ritmo, fase]) => {
       const cono = new THREE.Group();
@@ -438,6 +445,9 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
     if (paso.tipo === 'dialogo') controles.reiniciar();
     else controles.accion = controles.soltado = false;
     ajustarArmadura();
+    coronaDavid.visible = cap.pasos.slice(0, indice + 1).some((p) => p.coronar);
+    // Al coronarlo, la corona del rey anterior no se repite.
+    laCorona.visible = !cap.pasos.some((p) => p.coronar);
     Object.values(actores).forEach((a) => a.reiniciar());
 
     if (paso.tipo === 'dialogo') {
@@ -447,6 +457,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, 
       $('siguiente').textContent = paso.boton ?? 'Siguiente';
       const quien = actores[NOMBRES[paso.quien]];
       if (paso.anim) (quien ?? actores.david).accion(paso.anim, 2);
+      if (paso.coronar) { audio.victoria(); efectos.estallido(david().clone().setY(2.6), 0xffd24a, 30, 4); }
       paso.rugido ? audio.rugido() : audio.hablar();
     } else if (paso.tipo === 'ir') {
       panel('ir');
