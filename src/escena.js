@@ -3,7 +3,7 @@ import { crearTemas } from './temas.js';
 
 export function crearEscena(contenedor) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   contenedor.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -28,5 +28,5 @@ export function crearEscena(contenedor) {
   window.addEventListener('resize', ajustar);
   ajustar();
 
-  return { renderer, scene, camara, ponerTema };
+  return { renderer, scene, camara, sol, ponerTema };
 }

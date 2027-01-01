@@ -37,7 +37,8 @@ export function caminar(g, t, amplitud = 0.5) {
 export function arbol() {
   const g = new THREE.Group();
   pieza(g, new THREE.CylinderGeometry(0.25, 0.35, 2, 8), 0x6b4522, 0, 1, 0);
-  pieza(g, new THREE.DodecahedronGeometry(1.4), 0x4f7d3a, 0, 2.8, 0);
+  [[0, 2.8, 0, 1.25, 0x4f7d3a], [-0.9, 2.4, 0.2, 0.8, 0x446d32], [0.9, 2.5, -0.1, 0.85, 0x5a8c40], [0.15, 3.7, 0.1, 0.8, 0x679a48]]
+    .forEach(([x, y, z, r, color]) => pieza(g, new THREE.IcosahedronGeometry(r, 1), color, x, y, z).material.flatShading = true);
   return g;
 }
 

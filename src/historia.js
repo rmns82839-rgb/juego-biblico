@@ -32,7 +32,7 @@ const ELENCO = {
 };
 const NOMBRES = { David: 'david', 'Isaí': 'isai', Samuel: 'samuel', Eliab: 'eliab', Soldado: 'soldado', 'Saúl': 'saul', Goliat: 'goliat' };
 
-export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatalla, alTerminarCapitulo }) {
+export function crearHistoria({ scene, camara, ponerTema }, controles, efectos, { alBatalla, alTerminarCapitulo }) {
   const actores = {};
   for (const [nombre, datos] of Object.entries(ELENCO)) {
     actores[nombre] = crearPersonaje(datos);
@@ -165,6 +165,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
         d.z = Math.min(15, d.z + 4);
         actores.david.accion('Hit_A', 0.5);
         audio.golpe();
+        efectos.sacudir(0.4);
       }
       if (choque || o.position.z > d.z + 14 || Math.abs(o.position.x) > 10) {
         temporal.remove(o);
@@ -177,6 +178,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
       if (Math.hypot(m.position.x - d.x, m.position.z - d.z) < 1) {
         m.visible = false;
         u.tomadas++;
+        efectos.estallido(m.position, 0xffe27a, 12, 3);
         audio.piedra();
       }
     });
@@ -211,6 +213,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
       m.position.z -= 20 * dt;
       const j = u.vasijas.findIndex((v) => antes >= v.position.z && m.position.z <= v.position.z && Math.abs(v.position.x - m.position.x) < 0.9);
       if (j >= 0) {
+        efectos.estallido(u.vasijas[j].position.clone().setY(1.1), 0xb5623a, 26, 5);
         temporal.remove(u.vasijas[j]);
         u.vasijas.splice(j, 1);
         audio.escudo();
@@ -412,6 +415,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
         temporal.remove(m);
         f.tiros.splice(i, 1);
         f.vida--;
+        efectos.estallido(m.position, 0xffffff, 10, 3);
         animal.position.addScaledVector(haciaDavid, -1.5);
         audio.golpe();
         if (f.vida <= 0) { audio.victoria(); return entrar(indice + 1); }
@@ -429,6 +433,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
         if (p.lisa) {
           p.m.visible = false;
           u.tomadas++;
+          efectos.estallido(p.m.position, 0xbfe6ff, 8, 2);
           actores.david.accion('PickUp', 0.6);
           audio.piedra();
           $('objetivo').textContent = `Bolsa: ${u.tomadas} de 5 piedras lisas`;
@@ -479,6 +484,7 @@ export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatal
 
   return {
     actualizar,
+    david: actores.david.g,
     ocultar,
     listo: Promise.all(Object.values(actores).map((a) => a.listo)),
     animar: (dt) => Object.values(actores).forEach((a) => a.animar(dt)),

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { pieza, arbol, tienda } from './objetos.js';
+import { texturaSuelo } from './efectos.js';
+
+let manchas;
 
 const cono = (r, h, l = 7) => new THREE.ConeGeometry(r, h, l);
 const caja = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -11,8 +14,31 @@ function azar(semilla) {
 }
 
 function suelo(g, color) {
-  pieza(g, new THREE.CircleGeometry(75, 56), color, 0, 0, 0).rotation.x = -Math.PI / 2;
+  const m = pieza(g, new THREE.CircleGeometry(75, 56), color, 0, 0, 0);
+  m.rotation.x = -Math.PI / 2;
+  m.material.map = manchas ??= texturaSuelo();
 }
+
+// Miles de matas o florecitas en una sola malla, para que corra rápido.
+function sembrar(g, r, { colores, cuantas, geo, y = 0.2, libre = 0, ancho = 44, largo = 60 }) {
+  const malla = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), cuantas);
+  const o = new THREE.Object3D();
+  const c = new THREE.Color();
+  for (let i = 0; i < cuantas; i++) {
+    let x = (r() - 0.5) * ancho;
+    if (Math.abs(x) < libre) x += Math.sign(x || 1) * libre;
+    o.position.set(x, y, (r() - 0.6) * largo);
+    o.rotation.set((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5);
+    o.scale.setScalar(0.6 + r() * 0.9);
+    o.updateMatrix();
+    malla.setMatrixAt(i, o.matrix);
+    malla.setColorAt(i, c.set(colores[Math.floor(r() * colores.length)]));
+  }
+  g.add(malla);
+}
+const hierba = (g, r, colores, cuantas, libre) => sembrar(g, r, { colores, cuantas, libre, geo: cono(0.07, 0.5, 4) });
+const flores = (g, r, cuantas, libre) => sembrar(g, r, { colores: [0xffffff, 0xffd84d, 0xe86a8a, 0xb58cff], cuantas, libre, y: 0.12, geo: new THREE.IcosahedronGeometry(0.09, 0) });
+const guijarros = (g, r, colores, cuantas) => sembrar(g, r, { colores, cuantas, y: 0.05, geo: new THREE.DodecahedronGeometry(0.13, 0) });
 function franja(g, color, x, z, ancho, largo, y = 0.01) {
   pieza(g, plano(ancho, largo), color, x, y, z).rotation.x = -Math.PI / 2;
 }
@@ -23,7 +49,6 @@ function esparcir(g, n, r, crear, libre = 10) {
     crear(Math.cos(a) * d, Math.sin(a) * d - 5, r);
   }
 }
-const pasto = (g, color) => (x, z, r) => pieza(g, cono(0.18 + r() * 0.15, 0.5 + r() * 0.4, 5), color, x, 0.25, z);
 const roca = (g, color) => (x, z, r) => pieza(g, new THREE.DodecahedronGeometry(0.6 + r() * 1.4), color, x, 0.4, z);
 const montes = (g, color, r) => {
   for (let i = 0; i < 16; i++) {
@@ -65,6 +90,8 @@ const TEMAS = {
       [[-10, -8, 0.5], [9, -9, -0.5], [-12, 3, 1.2], [12, 2, -1.2], [-4, -14, 0.1], [5, -15, -0.1]].forEach(([x, z, a]) => casa(g, x, z, a));
       [[-7, -11], [8, -3], [-8, 8], [10, 10], [1, -17]].forEach(([x, z]) => palma(g, x, z));
       montes(g, 0xa98f63, r);
+      hierba(g, r, [0x8f9a48, 0xa8a055], 220, 2.5);
+      guijarros(g, r, [0xb39a6c, 0x9d865c], 160);
     },
   },
   // Pastos verdes al atardecer.
@@ -72,7 +99,8 @@ const TEMAS = {
     cielo: 0xf2b880, luz: [0xffe2bd, 0x4d6b2c, 1.5], sol: [0xffb066, 1.5],
     armar(g, r) {
       suelo(g, 0x7fa047);
-      esparcir(g, 260, r, pasto(g, 0x5f8a34), 3);
+      hierba(g, r, [0x5f8a34, 0x78a63c, 0x4f7a2c, 0x94b84a], 1600);
+      flores(g, r, 220);
       esparcir(g, 22, r, (x, z) => en(g, arbol(), x, z), 11);
       esparcir(g, 14, r, roca(g, 0x8f8a78), 12);
       montes(g, 0x5c7a3c, r);
@@ -93,6 +121,7 @@ const TEMAS = {
       }
       palma(g, -7, -36);
       palma(g, 7, -34);
+      guijarros(g, r, [0x9d7445, 0xc09a66, 0x856236], 500);
       montes(g, 0xb98a55, r);
     },
   },
@@ -113,6 +142,8 @@ const TEMAS = {
         pieza(g, caja(1.4, 0.9, 0.06), 0x2f5c9e, x + 0.75, 3.5, z);
       });
       montes(g, 0x8d8466, r);
+      hierba(g, r, [0x8d8a4c, 0xa39a5a], 300, 3);
+      guijarros(g, r, [0x8f7a55, 0xa89266], 200);
     },
   },
   // Dentro de la tienda real: alfombra, columnas y cortinas.
@@ -145,6 +176,8 @@ const TEMAS = {
       esparcir(g, 18, r, (x, z) => en(g, arbol(), x, z), 12);
       esparcir(g, 20, r, roca(g, 0x8c9296), 11);
       montes(g, 0x5f8a5a, r);
+      hierba(g, r, [0x4f8a34, 0x6fa646, 0x8bbd55], 1100, 1.5);
+      flores(g, r, 180, 2);
     },
   },
   // Valle de Ela: dos ejércitos frente a frente.
@@ -155,13 +188,15 @@ const TEMAS = {
       franja(g, 0x4a90c2, 0, 9, 120, 2.4);
       esparcir(g, 24, r, roca(g, 0x8f7a55), 20);
       for (let i = -7; i <= 7; i++) {
-        [[-17, 0x8f3b30], [19, 0x2f5c9e]].forEach(([z, color]) => {
+        [[-17, 0x8f3b30], [31, 0x2f5c9e]].forEach(([z, color]) => {
           pieza(g, caja(0.7, 1.2, 0.4), color, i * 1.8, 0.6, z);
           pieza(g, new THREE.SphereGeometry(0.3, 8, 6), 0xc98d62, i * 1.8, 1.5, z);
           pieza(g, new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5), 0x5a3b1c, i * 1.8 + 0.5, 1.2, z);
         });
       }
       montes(g, 0x9c8356, r);
+      hierba(g, r, [0x8f9446, 0xa9a155, 0x777f38], 500, 2);
+      guijarros(g, r, [0x8f7a55, 0xb29a70, 0x777064], 350);
     },
   },
 };
@@ -169,6 +204,26 @@ const TEMAS = {
 export function crearTemas(scene, hemisferio, sol) {
   const hechos = {};
   let actual;
+  const domo = new THREE.Mesh(
+    new THREE.SphereGeometry(90, 24, 16),
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }),
+  );
+  domo.renderOrder = -1;
+  domo.name = 'domo';
+  scene.add(domo);
+  const pos = domo.geometry.attributes.position;
+  const tintes = new Float32Array(pos.count * 3);
+  domo.geometry.setAttribute('color', new THREE.BufferAttribute(tintes, 3));
+  const pintarCielo = (base) => {
+    const horizonte = new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.25);
+    const alto = new THREE.Color(base).offsetHSL(0.01, 0.08, -0.22);
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      c.copy(horizonte).lerp(alto, THREE.MathUtils.clamp(pos.getY(i) / 40, 0, 1)).toArray(tintes, i * 3);
+    }
+    domo.geometry.attributes.color.needsUpdate = true;
+    return horizonte;
+  };
   return (nombre) => {
     const t = TEMAS[nombre];
     if (actual) actual.visible = false;
@@ -179,8 +234,9 @@ export function crearTemas(scene, hemisferio, sol) {
     }
     actual = hechos[nombre];
     actual.visible = true;
-    scene.background = new THREE.Color(t.cielo);
-    scene.fog = new THREE.Fog(t.cielo, 30, 75);
+    const horizonte = pintarCielo(t.cielo);
+    scene.background = horizonte;
+    scene.fog = new THREE.Fog(horizonte, 30, 75);
     hemisferio.color.set(t.luz[0]);
     hemisferio.groundColor.set(t.luz[1]);
     hemisferio.intensity = t.luz[2];

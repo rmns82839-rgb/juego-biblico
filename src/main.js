@@ -5,10 +5,12 @@ import { crearNivel } from './nivel.js';
 import { crearHistoria } from './historia.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
+import { crearEfectos } from './efectos.js';
 
 const $ = (id) => document.getElementById(id);
 const escena = crearEscena($('juego'));
 const controles = crearControles();
+const efectos = crearEfectos(escena);
 let modo = 'menu'; // menu | historia | batalla
 let capitulo = 0;
 let espera;
@@ -35,7 +37,7 @@ function terminar(gano, estrellas, texto) {
   mostrar('final');
 }
 
-const nivel = crearNivel(escena, controles, (gano, vida) => {
+const nivel = crearNivel(escena, controles, efectos, (gano, vida) => {
   modo = 'fin';
   espera = setTimeout(() => {
     audio.musica('campo');
@@ -45,7 +47,7 @@ const nivel = crearNivel(escena, controles, (gano, vida) => {
   }, 1800);
 });
 
-const historia = crearHistoria(escena, controles, {
+const historia = crearHistoria(escena, controles, efectos, {
   alBatalla: () => empezarBatalla(),
   alTerminarCapitulo(errores) {
     historia.ocultar();
@@ -164,6 +166,9 @@ Promise.all([nivel.listo, historia.listo]).then(
   () => { $('jugar').textContent = 'Recarga la página'; },
 );
 
+efectos.seguir(nivel.david);
+efectos.seguir(historia.david);
+
 let antes = performance.now();
 escena.renderer.setAnimationLoop((ahora) => {
   const dt = Math.min(0.05, (ahora - antes) / 1000);
@@ -172,7 +177,8 @@ escena.renderer.setAnimationLoop((ahora) => {
   if (modo === 'historia') historia.actualizar(dt);
   nivel.animar(dt);
   historia.animar(dt);
-  escena.renderer.render(escena.scene, escena.camara);
+  efectos.actualizar(dt);
+  efectos.dibujar(dt);
 });
 
 // PWA: guarda el juego en el celular y permite instalarlo.
