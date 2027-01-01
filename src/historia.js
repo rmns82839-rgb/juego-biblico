@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { crearPersonaje, tela } from './personajes.js';
-import { oveja, fiera, caminar, arbol, tienda, corona, armaduraSaul, mesaComida, pieza } from './objetos.js';
+import { oveja, fiera, caminar, corona, armaduraSaul, mesaComida, pieza } from './objetos.js';
 import { CAPITULOS } from './capitulos.js';
 import { audio } from './audio.js';
 
@@ -32,7 +32,7 @@ const ELENCO = {
 };
 const NOMBRES = { David: 'david', 'Isaí': 'isai', Samuel: 'samuel', Eliab: 'eliab', Soldado: 'soldado', 'Saúl': 'saul', Goliat: 'goliat' };
 
-export function crearHistoria({ scene, camara }, controles, { alBatalla, alTerminarCapitulo }) {
+export function crearHistoria({ scene, camara, ponerTema }, controles, { alBatalla, alTerminarCapitulo }) {
   const actores = {};
   for (const [nombre, datos] of Object.entries(ELENCO)) {
     actores[nombre] = crearPersonaje(datos);
@@ -53,7 +53,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
   let temporal;
   let meta;
   let t = 0;
-  let pausa = 0;
+  let errores = 0;
   const foco = new THREE.Vector3();
 
   const david = () => actores.david.g.position;
@@ -70,6 +70,10 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     $('joystick').hidden = modo === 'dialogo';
     $('lanzar').hidden = modo !== 'fiera';
     $('objetivo').hidden = modo === 'dialogo';
+    if (modo === 'dialogo') {
+      $('opciones').hidden = true;
+      $('botonesDialogo').hidden = false;
+    }
   }
 
   // El estado de la armadura depende solo de los pasos ya recorridos.
@@ -77,16 +81,184 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     armadura.visible = cap.pasos.slice(0, indice + 1).filter((p) => p.tipo === 'armadura').pop()?.poner ?? false;
   }
 
+  const aro = (x, z) => {
+    const m = pieza(temporal, new THREE.TorusGeometry(0.9, 0.12, 8, 28), 0xffd45a, x, 0.15, z);
+    m.rotation.x = Math.PI / 2;
+    return m;
+  };
+
+  function preguntar() {
+    panel('dialogo');
+    $('botonesDialogo').hidden = true;
+    $('opciones').hidden = false;
+    $('quien').textContent = 'Saúl';
+    $('frase').textContent = paso.pregunta;
+    $('opciones').replaceChildren(...paso.opciones.map((texto, n) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = texto;
+      b.addEventListener('click', () => {
+        if (n === paso.correcta) { audio.piedra(); return entrar(indice + 1); }
+        errores++;
+        audio.error();
+        b.disabled = true;
+        $('frase').textContent = `No es esa. ${paso.pregunta}`;
+      });
+      return b;
+    }));
+    audio.hablar();
+  }
+
+  function prepararCamino() {
+    const u = { cosas: [], obstaculos: [], reloj: 0.6, tomadas: 0, inmune: 0 };
+    david().set(0, 0, 15);
+    foco.copy(david());
+    meta = aro(0, -30);
+    for (let n = 0; n < 6; n++) {
+      const geo = paso.cosa === 'pan' ? new THREE.SphereGeometry(0.4, 10, 8) : new THREE.CylinderGeometry(0.4, 0.4, 0.3, 14);
+      const m = pieza(temporal, geo, paso.cosa === 'pan' ? 0xc8853c : 0xf7d455, [-3, 2, -1, 3, -2, 1][n], 0.6, 8 - n * 6.4);
+      if (paso.cosa === 'pan') m.scale.y = 0.6;
+      u.cosas.push(m);
+    }
+    temporal.userData = u;
+  }
+
+  function crearObstaculo() {
+    const g = new THREE.Group();
+    if (paso.obstaculo === 'roca') pieza(g, new THREE.DodecahedronGeometry(0.9), 0x6f5b45, 0, 0.9, 0);
+    else {
+      pieza(g, new THREE.BoxGeometry(1.8, 0.7, 1.1), 0x7a522b, 0, 0.9, 0);
+      [-0.95, 0.95].forEach((x) => { pieza(g, new THREE.CylinderGeometry(0.45, 0.45, 0.2, 12), 0x3d2813, x, 0.45, 0).rotation.z = Math.PI / 2; });
+    }
+    temporal.add(g);
+    return g;
+  }
+
+  function recorrerCamino(dt) {
+    const u = temporal.userData;
+    const d = david();
+    u.reloj -= dt;
+    u.inmune -= dt;
+    // Las rocas bajan por el camino; las carretas lo atraviesan de lado.
+    if (u.reloj <= 0 && d.z > -24) {
+      const o = crearObstaculo();
+      if (paso.obstaculo === 'roca') {
+        o.position.set(THREE.MathUtils.clamp(d.x + (Math.random() - 0.5) * 6, -4.5, 4.5), 0, d.z - 18);
+        o.userData.v = [0, 8];
+      } else {
+        const lado = Math.random() < 0.5 ? -1 : 1;
+        o.position.set(lado * 9, 0, d.z - 5 - Math.random() * 4);
+        o.userData.v = [-lado * 5, 0];
+      }
+      u.obstaculos.push(o);
+      u.reloj = paso.obstaculo === 'roca' ? 0.9 : 1.1;
+    }
+    for (let i = u.obstaculos.length - 1; i >= 0; i--) {
+      const o = u.obstaculos[i];
+      o.position.x += o.userData.v[0] * dt;
+      o.position.z += o.userData.v[1] * dt;
+      if (paso.obstaculo === 'roca') o.children[0].rotation.x += 6 * dt;
+      const choque = u.inmune <= 0 && Math.hypot(o.position.x - d.x, o.position.z - d.z) < 1.3;
+      if (choque) {
+        errores++;
+        u.inmune = 1.2;
+        d.z = Math.min(15, d.z + 4);
+        actores.david.accion('Hit_A', 0.5);
+        audio.golpe();
+      }
+      if (choque || o.position.z > d.z + 14 || Math.abs(o.position.x) > 10) {
+        temporal.remove(o);
+        u.obstaculos.splice(i, 1);
+      }
+    }
+    u.cosas.forEach((m) => {
+      if (!m.visible) return;
+      m.rotation.y += 2 * dt;
+      if (Math.hypot(m.position.x - d.x, m.position.z - d.z) < 1) {
+        m.visible = false;
+        u.tomadas++;
+        audio.piedra();
+      }
+    });
+    $('objetivo').textContent = `${paso.texto} · ${u.tomadas}/6`;
+    meta.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+    if (Math.hypot(d.x - meta.position.x, d.z - meta.position.z) < 1.8) {
+      audio.victoria();
+      entrar(indice + 1);
+    }
+  }
+
+  function apuntarVasijas(dt) {
+    const u = temporal.userData;
+    const d = david();
+    d.z = 5;
+    u.recarga -= dt;
+    u.vasijas.forEach((v, i) => { v.position.x = Math.sin(t * (0.8 + i * 0.35) + i * 2) * 5; });
+    if (controles.accion) {
+      controles.accion = false;
+      if (u.recarga <= 0) {
+        u.recarga = 0.7;
+        u.tiros.push(pieza(temporal, new THREE.SphereGeometry(0.22, 8, 8), 0x6f747a, d.x, 1.2, d.z - 0.5));
+        actores.david.accion('Throw', 0.5);
+        actores.david.g.rotation.y = Math.PI;
+        audio.honda();
+      }
+    }
+    controles.soltado = false;
+    for (let i = u.tiros.length - 1; i >= 0; i--) {
+      const m = u.tiros[i];
+      const antes = m.position.z;
+      m.position.z -= 20 * dt;
+      const j = u.vasijas.findIndex((v) => antes >= v.position.z && m.position.z <= v.position.z && Math.abs(v.position.x - m.position.x) < 0.9);
+      if (j >= 0) {
+        temporal.remove(u.vasijas[j]);
+        u.vasijas.splice(j, 1);
+        audio.escudo();
+      }
+      if (j >= 0 || m.position.z < -12) {
+        if (j < 0) errores++;
+        temporal.remove(m);
+        u.tiros.splice(i, 1);
+      }
+    }
+    $('objetivo').textContent = `Rompe las vasijas: faltan ${u.vasijas.length}`;
+    if (!u.vasijas.length) { audio.victoria(); entrar(indice + 1); }
+  }
+
+  function reunirOvejas(dt) {
+    const u = temporal.userData;
+    u.ovejas.forEach((o, i) => {
+      if (!o.visible) return;
+      o.rotation.y += dt * (i % 2 ? 0.8 : -0.8);
+      u.aros[i].scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+      if (Math.hypot(o.position.x - david().x, o.position.z - david().z) < 1.4) {
+        o.visible = u.aros[i].visible = false;
+        audio.piedra();
+      }
+    });
+    const faltan = u.ovejas.filter((o) => o.visible).length;
+    $('objetivo').textContent = `Reúne las ovejas: faltan ${faltan}`;
+    if (!faltan) entrar(indice + 1);
+  }
+
   function entrar(i) {
+    const anterior = cap.pasos[indice]?.tipo;
     indice = i;
     paso = cap.pasos[i];
-    if (!paso) return alTerminarCapitulo();
+    if (!paso) return alTerminarCapitulo(errores);
     limpiarTemporal();
+    // El camino se recorre solo; al salir de él todos vuelven a su sitio.
+    const solo = paso.tipo === 'camino';
+    decorado.visible = !solo;
+    for (const [nombre, a] of Object.entries(actores)) a.g.visible = Boolean(cap.actores[nombre]) && ((!solo && paso.tipo !== 'punteria') || nombre === 'david');
+    if (anterior === 'camino' && !solo) {
+      david().set(cap.actores.david[0], 0, cap.actores.david[1]);
+      foco.copy(david());
+    }
     // Entre objetivos se sigue caminando sin levantar el dedo.
     if (paso.tipo === 'dialogo') controles.reiniciar();
     else controles.accion = controles.soltado = false;
     ajustarArmadura();
-    pausa = 0;
     Object.values(actores).forEach((a) => a.reiniciar());
 
     if (paso.tipo === 'dialogo') {
@@ -124,6 +296,28 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
       }
       temporal.userData = { lista, tomadas };
       $('objetivo').textContent = 'Bolsa: 0 de 5 piedras lisas';
+    } else if (paso.tipo === 'pregunta') {
+      preguntar();
+    } else if (paso.tipo === 'camino') {
+      panel('ir');
+      prepararCamino();
+    } else if (paso.tipo === 'punteria') {
+      panel('fiera');
+      $('piedras').hidden = true;
+      david().set(0, 0, 5);
+      const vasijas = [-1, -3.5, -6].map((z) => {
+        const v = new THREE.Group();
+        pieza(v, new THREE.CylinderGeometry(0.35, 0.55, 1.3, 12), 0xb5623a, 0, 0.9, 0);
+        pieza(v, new THREE.CylinderGeometry(0.42, 0.28, 0.3, 12), 0x8f4a2a, 0, 1.7, 0);
+        v.position.z = z;
+        temporal.add(v);
+        return v;
+      });
+      temporal.userData = { vasijas, tiros: [], recarga: 0 };
+    } else if (paso.tipo === 'reunir') {
+      panel('ir');
+      const ovejas = paso.donde.map(([x, z]) => { const o = oveja(); o.position.set(x, 0, z); temporal.add(o); return o; });
+      temporal.userData = { ovejas, aros: paso.donde.map(([x, z]) => aro(x, z)) };
     } else if (paso.tipo === 'armadura') {
       audio.escudo();
       entrar(i + 1);
@@ -134,13 +328,13 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
 
   function montar(n) {
     cap = CAPITULOS[n];
+    errores = 0;
+    ponerTema(cap.tema);
     scene.remove(decorado);
     decorado = new THREE.Group();
     scene.add(decorado);
     const poner = (obj, [x, z], giro = 0) => { obj.position.set(x, 0, z); obj.rotation.y = giro; decorado.add(obj); };
     (cap.ovejas ?? []).forEach((p, i) => poner(oveja(), p, i * 2.3));
-    (cap.arboles ?? []).forEach((p) => poner(arbol(), p));
-    (cap.tiendas ?? []).forEach(([x, z, color]) => poner(tienda(color), [x, z]));
     if (cap.comida) poner(mesaComida(), cap.comida);
     for (const [nombre, a] of Object.entries(actores)) {
       const p = cap.actores[nombre];
@@ -152,6 +346,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
       }
     }
     foco.set(david().x, 0, david().z);
+    indice = 0;
     entrar(0);
   }
 
@@ -170,8 +365,10 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     if (fuerza > 0.1) {
       const largo = Math.hypot(c.x, c.y);
       const v = (pesado ? 1.8 : 6) * fuerza * dt;
-      david().x = THREE.MathUtils.clamp(david().x + (c.x / largo) * v, -14, 14);
-      david().z = THREE.MathUtils.clamp(david().z + (c.y / largo) * v, -14, 14);
+      const enCamino = paso.tipo === 'camino';
+      const ancho = enCamino ? 5 : 14;
+      david().x = THREE.MathUtils.clamp(david().x + (c.x / largo) * v, -ancho, ancho);
+      if (paso.tipo !== 'punteria') david().z = THREE.MathUtils.clamp(david().z + (c.y / largo) * v, enCamino ? -31 : -14, enCamino ? 16 : 14);
       a.g.rotation.y = Math.atan2(c.x, c.y);
     }
     a.estado(fuerza > 0.1 ? (pesado ? 'Walking_C' : 'Running_A') : 'Idle');
@@ -191,6 +388,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     if (distancia < 2) {
       animal.position.addScaledVector(haciaDavid, -5);
       actores.david.accion('Hit_A', 0.6);
+      errores++;
       audio.golpe();
     }
     f.recarga -= dt;
@@ -236,6 +434,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
           $('objetivo').textContent = `Bolsa: ${u.tomadas} de 5 piedras lisas`;
         } else {
           audio.error();
+          errores++;
           $('objetivo').textContent = `Esa tiene filos. Bolsa: ${u.tomadas} de 5`;
         }
       }
@@ -247,7 +446,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
   function actualizar(dt) {
     if (!cap || !paso) return;
     t += dt;
-    const enDialogo = paso.tipo === 'dialogo';
+    const enDialogo = paso.tipo === 'dialogo' || paso.tipo === 'pregunta';
     if (enDialogo) {
       actores.david.g.rotation.z = 0;
       actores.david.estado('Idle');
@@ -255,6 +454,9 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
       moverDavid(dt);
       if (paso.tipo === 'fiera') lucharFiera(dt);
       else if (paso.tipo === 'piedras') escogerPiedras();
+      else if (paso.tipo === 'camino') recorrerCamino(dt);
+      else if (paso.tipo === 'punteria') apuntarVasijas(dt);
+      else if (paso.tipo === 'reunir') reunirOvejas(dt);
       else if (paso.tipo === 'ir') {
         meta.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
         if (Math.hypot(david().x - paso.a[0], david().z - paso.a[1]) < 1.1) {
@@ -266,7 +468,7 @@ export function crearHistoria({ scene, camara }, controles, { alBatalla, alTermi
     if (!paso) return;
 
     // La cámara mira a quien habla; al caminar sigue a David.
-    const quien = enDialogo ? actores[NOMBRES[paso.quien]] : null;
+    const quien = enDialogo ? actores[NOMBRES[paso.quien ?? 'Saúl']] : null;
     const objetivo = david().clone();
     if (quien && quien !== actores.david) objetivo.lerp(quien.g.position, 0.55);
     foco.lerp(objetivo, Math.min(1, dt * 4));

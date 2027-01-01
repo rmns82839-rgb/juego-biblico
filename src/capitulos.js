@@ -1,10 +1,14 @@
 // Historia de 1 Samuel 16 y 17. Los diálogos están adaptados, no son cita literal.
 const d = (quien, texto, extra = {}) => ({ tipo: 'dialogo', quien, texto, ...extra });
 const ir = (a, texto) => ({ tipo: 'ir', a, texto });
+const camino = (texto, cosa, obstaculo) => ({ tipo: 'camino', texto, cosa, obstaculo });
+const q = (pregunta, opciones, correcta) => ({ tipo: 'pregunta', pregunta, opciones, correcta });
 
 export const CAPITULOS = [
   {
     titulo: 'El menor de la casa',
+    tema: 'aldea',
+    desafio: 'Reúne las ovejas perdidas',
     cita: '1 Samuel 16:1-13',
     actores: { david: [0, 2], isai: [-4, -3], samuel: [-1.5, -4], eliab: [2.5, -3.5], abinadab: [4.5, -2.5] },
     ovejas: [[6, 3], [7, 0], [5, -1]],
@@ -13,6 +17,8 @@ export const CAPITULOS = [
       d('Samuel', 'Dios me envió a ungir a uno de tus hijos. ¿Están todos aquí?'),
       d('Isaí', 'Falta el menor. Está en el campo con las ovejas.'),
       d('Eliab', '¿David? Él solo sabe cuidar ovejas y tocar el arpa.'),
+      d('Isaí', '¡David! Se dispersaron algunas ovejas. Reúnelas antes de presentarte.'),
+      { tipo: 'reunir', donde: [[-9, 5], [9, 6], [-10, -2], [8, -6]] },
       ir([-1.5, -2], 'Camina hasta el profeta Samuel'),
       d('Samuel', 'El hombre mira lo que está delante de sus ojos, pero Jehová mira el corazón. Este es.'),
       d('Narrador', 'Samuel ungió a David, y desde aquel día el Espíritu de Jehová vino sobre él.', { anim: 'Cheer' }),
@@ -20,10 +26,11 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El pastor, el león y el oso',
+    tema: 'pradera',
+    desafio: 'Defiende el rebaño',
     cita: '1 Samuel 17:34-36',
     actores: { david: [0, 4] },
     ovejas: [[-3, -1], [-1, -2], [1.5, -1.5], [3, -2.5], [0, -3.5]],
-    arboles: [[-8, -6], [8, -8], [9, 2]],
     pasos: [
       d('David', 'Jehová es mi pastor; y yo cuido las ovejas de mi padre.'),
       ir([0, 0], 'Acércate al rebaño'),
@@ -35,10 +42,11 @@ export const CAPITULOS = [
   },
   {
     titulo: 'El encargo de su padre',
+    tema: 'camino',
+    desafio: 'Cruza el camino sin que te golpeen las rocas',
     cita: '1 Samuel 17:12-20',
     actores: { david: [4, 3], isai: [-2, -2] },
     ovejas: [[6, -2], [7, 1]],
-    tiendas: [[-6, -6]],
     comida: [1, -2],
     pasos: [
       ir([-2, 0], 'Ve donde tu padre Isaí'),
@@ -46,15 +54,18 @@ export const CAPITULOS = [
       d('Isaí', 'Llévales este grano tostado y diez panes, y diez quesos a su capitán. Mira cómo están.'),
       d('David', 'Sí, padre. Dejaré las ovejas al cuidado de un guarda y saldré de madrugada.'),
       ir([1, -0.5], 'Recoge las provisiones'),
-      ir([8, 4], 'Sal camino al valle de Ela'),
+      camino('Lleva la comida al valle de Ela', 'pan', 'roca'),
+      d('David', 'Ahí está el campamento. Entregaré la comida y buscaré a mis hermanos.'),
     ],
   },
   {
     titulo: 'El desafío del gigante',
+    tema: 'campamento',
+    desafio: 'Cruza el campamento entre las carretas',
     cita: '1 Samuel 17:21-30',
     actores: { david: [0, 7], eliab: [-3, 0], abinadab: [-4.5, 1.5], soldado: [3, 1], goliat: [1, -9] },
-    tiendas: [[-9, 0], [9, 1], [-10, 7]],
     pasos: [
+      camino('Atraviesa el campamento', 'queso', 'carreta'),
       ir([-2, 1.5], 'Busca a tus hermanos'),
       d('Goliat', '¡Escojan a un hombre que pelee conmigo! Si me vence, seremos sus siervos.', { anim: '1H_Melee_Attack_Chop', rugido: true }),
       d('Soldado', 'Lleva cuarenta días saliendo mañana y tarde. Todos le tienen miedo.'),
@@ -66,23 +77,29 @@ export const CAPITULOS = [
   },
   {
     titulo: 'Delante del rey Saúl',
+    tema: 'palacio',
+    desafio: 'Responde las preguntas del rey',
     cita: '1 Samuel 17:31-37',
     actores: { david: [0, 4], saul: [0, -2], soldado: [-3.5, -1] },
-    tiendas: [[0, -6, 0xa8433a], [-7, -3], [7, -3]],
     pasos: [
       ir([0, 0.5], 'Preséntate ante el rey'),
       d('David', 'Que nadie se desanime por causa de él. Tu siervo irá y peleará con este filisteo.'),
       d('Saúl', 'No podrás ir contra él. Tú eres un muchacho, y él es guerrero desde su juventud.'),
       d('David', 'Cuando venía un león o un oso por un cordero, yo salía tras él y lo libraba de su boca.'),
       d('David', 'Jehová, que me libró del león y del oso, él me librará de este filisteo.'),
+      d('Saúl', 'Antes de enviarte, quiero saber quién eres. Respóndeme.'),
+      q('¿De qué ciudad es tu familia?', ['Belén', 'Jericó', 'Nazaret'], 0),
+      q('¿Qué fieras venciste cuidando el rebaño?', ['Lobo y serpiente', 'León y oso', 'Águila y zorro'], 1),
+      q('¿Cuántos hermanos tuyos están en la guerra?', ['Uno', 'Siete', 'Tres'], 2),
       d('Saúl', 'Ve, y Jehová esté contigo.'),
     ],
   },
   {
     titulo: 'La armadura del rey',
+    tema: 'palacio',
+    desafio: 'Demuestra tu puntería',
     cita: '1 Samuel 17:38-39',
     actores: { david: [0, 2], saul: [-2.5, -1] },
-    tiendas: [[0, -6, 0xa8433a], [-7, -3], [7, -3]],
     pasos: [
       d('Saúl', 'No irás así. Toma mi casco de bronce, mi coraza y mi espada.', { boton: 'Ponérsela' }),
       { tipo: 'armadura', poner: true },
@@ -91,13 +108,17 @@ export const CAPITULOS = [
       d('David', 'No puedo andar con esto, porque nunca lo practiqué.', { boton: 'Quitársela' }),
       { tipo: 'armadura', poner: false },
       d('David', 'Iré con lo que conozco: mi cayado, mi honda y mi Dios.'),
+      d('Saúl', 'Muéstrame entonces lo que sabes hacer con esa honda.', { boton: 'Probar' }),
+      { tipo: 'punteria' },
+      d('Saúl', 'Nunca vi una puntería así. ¡Ve!'),
     ],
   },
   {
     titulo: 'Cinco piedras lisas',
+    tema: 'arroyo',
+    desafio: 'Escoge las mejores piedras',
     cita: '1 Samuel 17:40',
     actores: { david: [0, 0] },
-    arboles: [[-9, 5], [9, 5], [-8, -6]],
     pasos: [
       ir([0, 7], 'Camina hasta el arroyo'),
       d('David', 'Escogeré cinco piedras lisas. Las que tienen filos no vuelan derecho.'),
@@ -107,6 +128,8 @@ export const CAPITULOS = [
   },
   {
     titulo: 'David contra Goliat',
+    tema: 'valle',
+    desafio: 'El gran desafío',
     cita: '1 Samuel 17:41-51',
     actores: { david: [0, 5], goliat: [0, -6] },
     pasos: [

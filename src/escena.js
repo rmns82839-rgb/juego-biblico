@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { pieza } from './objetos.js';
+import { crearTemas } from './temas.js';
 
 export function crearEscena(contenedor) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -14,14 +14,9 @@ export function crearEscena(contenedor) {
   sol.position.set(8, 14, 6);
   scene.add(sol);
 
-  pieza(scene, new THREE.CircleGeometry(60, 48), 0xc2a15f, 0, 0, 0).rotation.x = -Math.PI / 2;
-  pieza(scene, new THREE.PlaneGeometry(120, 2.4), 0x4a90c2, 0, 0.01, 9).rotation.x = -Math.PI / 2;
-
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2;
-    const r = 22 + (i % 3) * 3;
-    pieza(scene, new THREE.DodecahedronGeometry(1.2 + (i % 4) * 0.5), 0x8f7a55, Math.cos(a) * r, 0.6, Math.sin(a) * r);
-  }
+  const hemisferio = scene.children.find((o) => o.isHemisphereLight);
+  const ponerTema = crearTemas(scene, hemisferio, sol);
+  ponerTema('valle');
 
   const camara = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
   const ajustar = () => {
@@ -33,5 +28,5 @@ export function crearEscena(contenedor) {
   window.addEventListener('resize', ajustar);
   ajustar();
 
-  return { renderer, scene, camara };
+  return { renderer, scene, camara, ponerTema };
 }

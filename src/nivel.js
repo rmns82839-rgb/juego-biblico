@@ -260,7 +260,7 @@ export function crearNivel({ scene, camara }, controles, alTerminar) {
       gano ? audio.victoria() : audio.derrota();
       david.terminar(gano ? 'Cheer' : 'Death_A');
       goliat.terminar(gano ? 'Death_A' : 'Cheer');
-      alTerminar(gano);
+      alTerminar(gano, s.david);
     }
   }
 

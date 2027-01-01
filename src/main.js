@@ -11,36 +11,51 @@ const escena = crearEscena($('juego'));
 const controles = crearControles();
 let modo = 'menu'; // menu | historia | batalla
 let capitulo = 0;
-let enHistoria = false;
 let espera;
 
-const leerAvance = () => { try { return Number(localStorage.getItem('avance')) || 0; } catch { return 0; } };
-const guardarAvance = (n) => {
-  try { localStorage.setItem('avance', Math.max(n, leerAvance())); } catch { /* sin almacenamiento */ }
-};
+const leer = (clave, defecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? defecto; } catch { return defecto; } };
+const guardar = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin almacenamiento */ } };
+const leerAvance = () => leer('avance', 0);
+const dibujoEstrellas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
-const nivel = crearNivel(escena, controles, (gano) => {
+// Pantalla de resultado: sirve para cada parada del camino.
+function terminar(gano, estrellas, texto) {
+  modo = 'fin';
+  if (gano) {
+    const todas = leer('estrellas', []);
+    todas[capitulo] = Math.max(estrellas, todas[capitulo] ?? 0);
+    guardar('estrellas', todas);
+    guardar('avance', Math.max(capitulo + 1, leerAvance()));
+  }
+  const jefe = capitulo === CAPITULOS.length - 1;
+  $('titulo').textContent = gano ? (jefe ? '¡Victoria!' : '¡Desafío superado!') : 'Goliat venció esta vez';
+  $('estrellas').textContent = gano ? dibujoEstrellas(estrellas) : '';
+  $('texto').textContent = texto;
+  $('seguir').hidden = !gano || jefe;
+  mostrar('final');
+}
+
+const nivel = crearNivel(escena, controles, (gano, vida) => {
   modo = 'fin';
   espera = setTimeout(() => {
     audio.musica('campo');
-    $('titulo').textContent = gano ? '¡Victoria!' : 'Goliat venció esta vez';
-    $('texto').textContent = gano
+    terminar(gano, vida > 70 ? 3 : vida > 35 ? 2 : 1, gano
       ? '«Tú vienes á mí con espada y lanza y escudo; mas yo vengo á ti en el nombre de Jehová de los ejércitos». 1\u00a0Samuel\u00a017:45 (RV\u00a01909)'
-      : 'Muévete, espera a que baje el escudo y usa la fe.';
-    mostrar('final');
+      : 'Muévete, espera a que baje el escudo y usa la fe.');
   }, 1800);
 });
 
 const historia = crearHistoria(escena, controles, {
   alBatalla: () => empezarBatalla(),
-  alTerminarCapitulo() {
-    guardarAvance(capitulo + 1);
-    empezarCapitulo(capitulo + 1);
+  alTerminarCapitulo(errores) {
+    historia.ocultar();
+    audio.victoria();
+    terminar(true, errores === 0 ? 3 : errores <= 3 ? 2 : 1, CAPITULOS[capitulo].desafio);
   },
 });
 
 function mostrar(id) {
-  ['menu', 'capitulos', 'final', 'tarjeta'].forEach((p) => { $(p).hidden = p !== id; });
+  ['menu', 'mapa', 'final', 'tarjeta'].forEach((p) => { $(p).hidden = p !== id; });
   $('hud').hidden = id !== null;
 }
 
@@ -51,35 +66,53 @@ function detener() {
   nivel.mostrar(false);
 }
 
+// El sendero se dibuja de abajo (inicio) hacia arriba (Goliat).
+function pintarMapa() {
+  const avance = leerAvance();
+  const estrellas = leer('estrellas', []);
+  const paradas = CAPITULOS.map((c, i) => {
+    const b = document.createElement('button');
+    const jefe = i === CAPITULOS.length - 1;
+    b.className = `parada ${c.tema} ${i % 2 ? 'der' : 'izq'}${jefe ? ' jefe' : ''}${i === avance ? ' actual' : ''}`;
+    b.disabled = i > avance;
+    b.dataset.cap = i;
+    b.innerHTML = `<i>${i > avance ? '🔒' : jefe ? '⚔' : i + 1}</i><b>${c.titulo}</b><small>${dibujoEstrellas(estrellas[i] ?? 0)}</small>`;
+    return b;
+  });
+  $('sendero').replaceChildren(...paradas.reverse());
+  $('total').textContent = `★ ${estrellas.reduce((a, n) => a + (n || 0), 0)} de ${CAPITULOS.length * 3}`;
+}
+
 function irMenu(pantalla = 'menu') {
   detener();
   modo = 'menu';
+  escena.ponerTema('valle');
   nivel.mostrar(true);
   nivel.reiniciar();
   nivel.actualizar(0);
   audio.musica('campo');
-  const avance = leerAvance();
-  $('continuar').hidden = avance === 0 || avance >= CAPITULOS.length;
+  if (pantalla === 'mapa') pintarMapa();
   mostrar(pantalla);
+  if (pantalla === 'mapa') $('sendero').querySelector('.parada:not([disabled])')?.scrollIntoView({ block: 'center' });
 }
 
-// Tarjeta con el título del capítulo antes de jugarlo.
+// Tarjeta con el título de la parada antes de jugarla.
 function empezarCapitulo(n) {
-  if (n >= CAPITULOS.length) return irMenu('capitulos');
   detener();
   capitulo = n;
   modo = 'tarjeta';
   audio.musica('campo');
   const c = CAPITULOS[n];
-  $('numero').textContent = `Capítulo ${n + 1} de ${CAPITULOS.length}`;
+  escena.ponerTema(c.tema);
+  $('numero').textContent = `Parada ${n + 1} de ${CAPITULOS.length}`;
   $('nombre').textContent = c.titulo;
   $('cita').textContent = c.cita.replaceAll(' ', '\u00a0');
+  $('reto').textContent = `Desafío: ${c.desafio}`;
   mostrar('tarjeta');
 }
 
 function jugarCapitulo() {
   modo = 'historia';
-  enHistoria = true;
   mostrar(null);
   $('barras').hidden = $('orar').hidden = $('aviso').hidden = true;
   historia.empezar(capitulo);
@@ -89,6 +122,7 @@ function empezarBatalla() {
   detener();
   modo = 'batalla';
   mostrar(null);
+  escena.ponerTema('valle');
   $('barras').hidden = $('orar').hidden = $('aviso').hidden = $('joystick').hidden = $('lanzar').hidden = false;
   $('dialogo').hidden = $('objetivo').hidden = true;
   $('piedras').hidden = false;
@@ -101,7 +135,6 @@ function botonSonido() {
   document.querySelectorAll('.sonido').forEach((b) => { b.textContent = audio.silencio ? 'Sonido: no' : 'Sonido: sí'; });
 }
 
-$('lista').innerHTML = CAPITULOS.map((c, i) => `<button class="btn" data-cap="${i}">${i + 1}. ${c.titulo}</button>`).join('');
 document.addEventListener('pointerdown', () => { audio.activar(); }, { capture: true });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -109,17 +142,16 @@ document.addEventListener('click', (e) => {
   audio.activar();
   if (b.dataset.cap) empezarCapitulo(Number(b.dataset.cap));
 });
-$('jugar').addEventListener('click', () => empezarCapitulo(0));
-$('continuar').addEventListener('click', () => empezarCapitulo(leerAvance()));
-$('verCapitulos').addEventListener('click', () => irMenu('capitulos'));
+$('jugar').addEventListener('click', () => irMenu('mapa'));
 $('volverMenu').addEventListener('click', () => irMenu());
-$('volverLista').addEventListener('click', () => irMenu('capitulos'));
+$('volverLista').addEventListener('click', () => irMenu('mapa'));
 $('comenzar').addEventListener('click', jugarCapitulo);
 $('siguiente').addEventListener('click', () => historia.siguiente());
 $('atras').addEventListener('click', () => { if (!historia.atras()) empezarCapitulo(capitulo); });
-$('salir').addEventListener('click', () => irMenu(enHistoria ? 'capitulos' : 'menu'));
-$('finalVolver').addEventListener('click', () => irMenu('capitulos'));
-$('repetir').addEventListener('click', () => { guardarAvance(capitulo); empezarBatalla(); });
+$('salir').addEventListener('click', () => irMenu('mapa'));
+$('finalVolver').addEventListener('click', () => irMenu('mapa'));
+$('seguir').addEventListener('click', () => empezarCapitulo(capitulo + 1));
+$('repetir').addEventListener('click', () => (capitulo === CAPITULOS.length - 1 ? empezarBatalla() : empezarCapitulo(capitulo)));
 document.querySelectorAll('.sonido').forEach((b) => b.addEventListener('click', () => { audio.alternar(); botonSonido(); }));
 
 irMenu();
@@ -128,7 +160,7 @@ botonSonido();
 $('jugar').disabled = true;
 $('jugar').textContent = 'Cargando…';
 Promise.all([nivel.listo, historia.listo]).then(
-  () => { $('jugar').disabled = false; $('jugar').textContent = 'Historia'; },
+  () => { $('jugar').disabled = false; $('jugar').textContent = 'Jugar'; },
   () => { $('jugar').textContent = 'Recarga la página'; },
 );
 
@@ -141,4 +173,17 @@ escena.renderer.setAnimationLoop((ahora) => {
   nivel.animar(dt);
   historia.animar(dt);
   escena.renderer.render(escena.scene, escena.camara);
+});
+
+// PWA: guarda el juego en el celular y permite instalarlo.
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
+let instalacion;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  instalacion = e;
+  $('instalar').hidden = false;
+});
+$('instalar').addEventListener('click', () => {
+  instalacion?.prompt();
+  $('instalar').hidden = true;
 });
